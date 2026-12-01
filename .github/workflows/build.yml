@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 6
-                  versionName '1.4'
+                  versionCode 7
+                  versionName '1.4.1'
               }
               signingConfigs {
                   debug {
@@ -616,7 +616,7 @@ jobs:
                           for (int takim = 0; takim < 2; takim++) {
                               int k = takim * 5 + i;
                               float nx0 = takim == 0 ? 445f : 1350f;
-                              float nx1 = takim == 0 ? 650f : 1620f;
+                              float nx1 = takim == 0 ? 650f : 1560f;
                               float ya = takim == 0 ? cy - 12f : cy - 15f;
                               adlar[k] = kes(bmp, nx0, ya, nx1, ya + 28f, sx, sy);
                               if (takim == 0) mavi[i] = maviFark(adlar[k]);
@@ -719,7 +719,7 @@ jobs:
                       try {
                           cevap = temizle(gemini(anahtar, istem));
                       } catch (HttpHata e) {
-                          String ayrinti = e.getMessage() == null ? "" : e.getMessage();
+                          String ayrinti = e.getMessage() == null ? "" : kisa(e.getMessage());
                           if (ayrinti.length() > 250) ayrinti = ayrinti.substring(0, 250);
                           cevap = "Gemini hatası (" + e.kod + "): " + ayrinti;
                       } catch (Exception e) {
@@ -736,41 +736,62 @@ jobs:
                   return s.trim();
               }
 
+              private HttpHata sonHata;
+
+              private String dene(String anahtar, String model, String istem) throws Exception {
+                  for (int deneme = 0; deneme < 2; deneme++) {
+                      try {
+                          return uret(anahtar, model, istem);
+                      } catch (HttpHata e) {
+                          sonHata = e;
+                          if (e.kod == 503 || e.kod == 500) {
+                              if (deneme == 0) {
+                                  Thread.sleep(2000);
+                                  continue;
+                              }
+                              return null;
+                          }
+                          if (e.kod == 404 || e.kod == 403 || e.kod == 429) return null;
+                          throw e;
+                      }
+                  }
+                  return null;
+              }
+
               private String gemini(String anahtar, String istem) throws Exception {
+                  sonHata = null;
                   SharedPreferences ayar = getSharedPreferences("ayar", MODE_PRIVATE);
                   String kayitli = ayar.getString("model", null);
-                  HttpHata son = null;
                   if (kayitli != null) {
-                      try {
-                          return uret(anahtar, kayitli, istem);
-                      } catch (HttpHata e) {
-                          son = e;
-                          if (e.kod != 404 && e.kod != 403) throw e;
-                      }
+                      String c = dene(anahtar, kayitli, istem);
+                      if (c != null) return c;
                   }
-                  List<String> adaylar = modelListesi(anahtar);
-                  int denenen = 0;
-                  for (String m : adaylar) {
+                  int sayac = 0;
+                  for (String m : modelListesi(anahtar)) {
                       if (m.equals(kayitli)) continue;
-                      if (denenen >= 3) break;
-                      denenen++;
-                      try {
-                          String c = uret(anahtar, m, istem);
+                      if (sayac++ >= 3) break;
+                      String c = dene(anahtar, m, istem);
+                      if (c != null) {
                           ayar.edit().putString("model", m).apply();
                           return c;
-                      } catch (HttpHata e) {
-                          son = e;
-                          if (e.kod != 404 && e.kod != 403) throw e;
                       }
                   }
-                  if (son != null) throw son;
+                  if (sonHata != null) throw sonHata;
                   throw new Exception("Uygun Flash modeli bulunamadı");
+              }
+
+              private String kisa(String govde) {
+                  try {
+                      return new JSONObject(govde).getJSONObject("error").getString("message");
+                  } catch (Exception e) {
+                      return govde;
+                  }
               }
 
               private List<String> modelListesi(String anahtar) throws Exception {
                   String yanit = http("GET", ADRES + "?pageSize=200", anahtar, null);
                   JSONArray arr = new JSONObject(yanit).getJSONArray("models");
-                  Pattern p = Pattern.compile("^models/gemini-(\\d+)(?:\\.(\\d+))?-flash$");
+                  Pattern p = Pattern.compile("^models/gemini-(\\d+)(?:\\.(\\d+))?-flash(-lite)?$");
                   final List<int[]> surum = new ArrayList<>();
                   final List<String> isim = new ArrayList<>();
                   for (int i = 0; i < arr.length(); i++) {
@@ -788,7 +809,7 @@ jobs:
                       if (!tamam) continue;
                       int bas = Integer.parseInt(mm.group(1));
                       int alt = mm.group(2) == null ? 0 : Integer.parseInt(mm.group(2));
-                      surum.add(new int[]{bas, alt});
+                      surum.add(new int[]{mm.group(3) == null ? 0 : 1, bas, alt});
                       isim.add(ad.substring("models/".length()));
                   }
                   List<Integer> sira = new ArrayList<>();
@@ -796,8 +817,9 @@ jobs:
                   Collections.sort(sira, (a, b) -> {
                       int[] x = surum.get(a);
                       int[] y = surum.get(b);
-                      if (x[0] != y[0]) return y[0] - x[0];
-                      return y[1] - x[1];
+                      if (x[0] != y[0]) return x[0] - y[0];
+                      if (x[1] != y[1]) return y[1] - x[1];
+                      return y[2] - x[2];
                   });
                   List<String> sonuc = new ArrayList<>();
                   for (int i : sira) sonuc.add(isim.get(i));
