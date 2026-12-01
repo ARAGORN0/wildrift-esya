@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 5
-                  versionName '1.3.1'
+                  versionCode 6
+                  versionName '1.4'
               }
               signingConfigs {
                   debug {
@@ -93,6 +93,7 @@ jobs:
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
@@ -127,6 +128,7 @@ jobs:
           import android.os.Bundle;
           import android.provider.Settings;
           import android.widget.Button;
+          import android.widget.EditText;
           import android.widget.LinearLayout;
           import android.widget.TextView;
           import android.widget.Toast;
@@ -148,10 +150,27 @@ jobs:
                   l.setPadding(48, 120, 48, 48);
 
                   TextView t = new TextView(this);
-                  t.setText("WR Balon\n\nÖnce izni ver, sonra balonu başlat. "
+                  t.setText("WR Balon\n\nGemini anahtarını kaydet, izni ver, balonu başlat. "
                           + "Ekran paylaşımı sorulunca \"Tüm ekran\" seçeneğini seç.");
                   t.setTextSize(18);
                   l.addView(t);
+
+                  final android.content.SharedPreferences ayar =
+                          getSharedPreferences("ayar", MODE_PRIVATE);
+                  final EditText anahtar = new EditText(this);
+                  anahtar.setHint("Gemini API anahtarı (AI Studio'dan)");
+                  anahtar.setSingleLine(true);
+                  anahtar.setText(ayar.getString("gemini_key", ""));
+                  l.addView(anahtar);
+
+                  Button kaydet = new Button(this);
+                  kaydet.setText("Anahtarı kaydet");
+                  kaydet.setOnClickListener(v -> {
+                      ayar.edit().putString("gemini_key", anahtar.getText().toString().trim())
+                              .remove("model").apply();
+                      Toast.makeText(this, "Anahtar kaydedildi", Toast.LENGTH_SHORT).show();
+                  });
+                  l.addView(kaydet);
 
                   Button izin = new Button(this);
                   izin.setText("1) Üstte gösterme izni");
@@ -204,8 +223,8 @@ jobs:
           import android.app.NotificationChannel;
           import android.app.NotificationManager;
           import android.app.Service;
-          import android.content.ContentValues;
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.content.pm.ServiceInfo;
           import android.graphics.Bitmap;
           import android.graphics.Canvas;
@@ -213,8 +232,8 @@ jobs:
           import android.graphics.ColorMatrix;
           import android.graphics.ColorMatrixColorFilter;
           import android.graphics.Paint;
-          import android.graphics.Rect;
           import android.graphics.PixelFormat;
+          import android.graphics.Rect;
           import android.graphics.drawable.GradientDrawable;
           import android.hardware.display.DisplayManager;
           import android.hardware.display.VirtualDisplay;
@@ -222,13 +241,10 @@ jobs:
           import android.media.ImageReader;
           import android.media.projection.MediaProjection;
           import android.media.projection.MediaProjectionManager;
-          import android.net.Uri;
           import android.os.Build;
-          import android.os.Environment;
           import android.os.Handler;
           import android.os.IBinder;
           import android.os.Looper;
-          import android.provider.MediaStore;
           import android.util.DisplayMetrics;
           import android.view.Display;
           import android.view.Gravity;
@@ -238,6 +254,7 @@ jobs:
           import android.view.WindowManager;
           import android.widget.Button;
           import android.widget.LinearLayout;
+          import android.widget.ScrollView;
           import android.widget.TextView;
 
           import com.google.mlkit.vision.common.InputImage;
@@ -245,12 +262,35 @@ jobs:
           import com.google.mlkit.vision.text.TextRecognizer;
           import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 
-          import java.io.File;
-          import java.io.FileOutputStream;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.io.BufferedReader;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
           import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
           import java.nio.ByteBuffer;
+          import java.util.ArrayList;
+          import java.util.Collections;
+          import java.util.List;
+          import java.util.regex.Matcher;
+          import java.util.regex.Pattern;
 
           public class BalonService extends Service {
+
+              static class HttpHata extends Exception {
+                  final int kod;
+
+                  HttpHata(int kod, String govde) {
+                      super(govde);
+                      this.kod = kod;
+                  }
+              }
+
+              private static final String ADRES = "https://generativelanguage.googleapis.com/v1beta/models";
+
               private WindowManager wm;
               private TextView bubble;
               private TextView durum;
@@ -394,11 +434,12 @@ jobs:
                   panel.setBackground(pg);
 
                   durum = new TextView(this);
-                  durum.setText("Hazır. Skor tablosunu aç, sonra \"Ekranı yakala\"ya bas.");
+                  durum.setText("Hazır. Skor tablosunu aç, balona dokunup \"Ekranı yakala\"ya bas.");
                   durum.setTextColor(Color.WHITE);
                   durum.setTextSize(14);
-                  durum.setMaxWidth(700);
-                  panel.addView(durum);
+                  ScrollView sv = new ScrollView(this);
+                  sv.addView(durum);
+                  panel.addView(sv, new LinearLayout.LayoutParams(820, 520));
 
                   Button yakala = new Button(this);
                   yakala.setText("Ekranı yakala");
@@ -424,7 +465,7 @@ jobs:
                       panel.setVisibility(View.GONE);
                   } else {
                       pp.x = bp.x + 170;
-                      pp.y = bp.y;
+                      pp.y = 20;
                       wm.updateViewLayout(panel, pp);
                       panel.setVisibility(View.VISIBLE);
                   }
@@ -567,10 +608,6 @@ jobs:
                       }
                       final float sx = bmp.getWidth() / 2400f;
                       final float sy = bmp.getHeight() / 1080f;
-                      final Bitmap sayfa = Bitmap.createBitmap(900, 1000, Bitmap.Config.ARGB_8888);
-                      Canvas cv = new Canvas(sayfa);
-                      cv.drawColor(Color.BLACK);
-                      Paint pt = new Paint(Paint.FILTER_BITMAP_FLAG);
                       final Bitmap[] adlar = new Bitmap[10];
                       int[] mavi = new int[5];
 
@@ -583,17 +620,6 @@ jobs:
                               float ya = takim == 0 ? cy - 12f : cy - 15f;
                               adlar[k] = kes(bmp, nx0, ya, nx1, ya + 28f, sx, sy);
                               if (takim == 0) mavi[i] = maviFark(adlar[k]);
-                              int gh = Math.max(1, adlar[k].getHeight() * 280 / adlar[k].getWidth());
-                              cv.drawBitmap(adlar[k], null,
-                                      new Rect(0, k * 100 + 10, 280, k * 100 + 10 + gh), pt);
-                              float ix0 = takim == 0 ? 732f : 1638f;
-                              float icy = 326f + 146.5f * i;
-                              for (int s = 0; s < 6; s++) {
-                                  float icx = ix0 + 52f * s;
-                                  Bitmap ic = kes(bmp, icx - 23f, icy - 23f, icx + 23f, icy + 23f, sx, sy);
-                                  cv.drawBitmap(ic, null, new Rect(290 + s * 100, k * 100 + 2,
-                                          290 + s * 100 + 96, k * 100 + 98), pt);
-                              }
                           }
                       }
 
@@ -615,11 +641,11 @@ jobs:
                                       ad[kk] = sonuc.getText().replace("\n", " ").trim();
                                   })
                                   .addOnFailureListener(hata -> {
-                                      ad[kk] = "?";
+                                      ad[kk] = "";
                                   })
                                   .addOnCompleteListener(bitti -> {
                                       kalan[0]--;
-                                      if (kalan[0] == 0) analizBitti(ad, ben, sayfa);
+                                      if (kalan[0] == 0) analizBitti(ad, ben);
                                   });
                       }
                   } catch (Exception e) {
@@ -627,29 +653,199 @@ jobs:
                   }
               }
 
-              private void analizBitti(String[] ad, int ben, final Bitmap sayfa) {
-                  StringBuilder sb = new StringBuilder("Takımın: ");
-                  for (int i = 0; i < 5; i++) {
-                      sb.append(ad[i] == null || ad[i].isEmpty() ? "?" : ad[i]);
-                      if (i == ben) sb.append(" (sen)");
-                      if (i < 4) sb.append(", ");
+              private void goster(String mesaj) {
+                  if (durum != null) durum.setText(mesaj);
+                  if (bubble != null) bubble.setVisibility(View.VISIBLE);
+                  if (panel != null) panel.setVisibility(View.VISIBLE);
+              }
+
+              private void bitir(String mesaj) {
+                  mesgul = false;
+                  goster(mesaj);
+              }
+
+              private String liste(String[] ad, int bas, int son, int ben) {
+                  StringBuilder sb = new StringBuilder();
+                  for (int i = bas; i < son; i++) {
+                      if (sb.length() > 0) sb.append(", ");
+                      sb.append(ad[i]);
+                      if (i - bas == ben) sb.append(" (sen)");
                   }
-                  sb.append("\nRakipler: ");
-                  for (int i = 5; i < 10; i++) {
-                      sb.append(ad[i] == null || ad[i].isEmpty() ? "?" : ad[i]);
-                      if (i < 9) sb.append(", ");
+                  return sb.toString();
+              }
+
+              private void analizBitti(final String[] ad, final int ben) {
+                  Pattern gecerli = Pattern.compile("[A-Za-z][A-Za-z' .&\\-]{2,}");
+                  int iyi = 0;
+                  for (int i = 0; i < 10; i++) {
+                      if (ad[i] == null) ad[i] = "";
+                      if (gecerli.matcher(ad[i]).matches()) iyi++;
                   }
-                  final String metin = sb.toString();
+                  final String takim = liste(ad, 0, 5, ben);
+                  final String rakip = liste(ad, 5, 10, -1);
+                  final String ozet = "Takımın: " + takim + "\nRakipler: " + rakip;
+
+                  if (iyi < 8) {
+                      bitir("Skor tablosu net okunamadı. Skor tablosu açıkken tekrar yakala.\n\n" + ozet);
+                      return;
+                  }
+                  if (ben < 0 || !gecerli.matcher(ad[ben]).matches()) {
+                      bitir("Senin satırını bulamadım.\n\n" + ozet);
+                      return;
+                  }
+                  SharedPreferences ayar = getSharedPreferences("ayar", MODE_PRIVATE);
+                  final String anahtar = ayar.getString("gemini_key", "").trim();
+                  if (anahtar.isEmpty()) {
+                      bitir(ozet + "\n\nGemini anahtarı girilmemiş. Uygulamayı açıp anahtarı kaydet.");
+                      return;
+                  }
+
+                  goster(ozet + "\n\nGemini'ye soruluyor…");
+                  final String benim = ad[ben];
+                  final String istem = "Sen Wild Rift (League of Legends mobil) uzmanısın. Oyuncunun kahramanı: "
+                          + benim + ". Takım arkadaşları: " + takim + ". Rakip takım: " + rakip + ".\n"
+                          + "Bu rakip kadroya karşı " + benim + " için şunları ver:\n"
+                          + "1) Tam build sırası: botlar dahil 6 eşya, sırayla; her eşya için tek cümlelik neden "
+                          + "(hangi rakibe veya tehdide karşı).\n"
+                          + "2) Duruma göre 2 alternatif eşya.\n"
+                          + "3) 2-3 kısa oyun içi ipucu (en tehlikeli rakip, nasıl oynanmalı).\n"
+                          + "Kurallar: Sadece Wild Rift'te gerçekten var olduğundan emin olduğun eşyaları yaz, "
+                          + "emin değilsen o eşyayı yazma. Eşya adını İngilizce yaz, bildiğin Türkçe oyun içi "
+                          + "adını parantez içinde ekle. Cevap Türkçe, kısa ve madde madde olsun, 200 kelimeyi "
+                          + "geçmesin. Yıldız veya başlık gibi biçimlendirme işareti kullanma.";
+
                   new Thread(() -> {
-                      String yol;
+                      String cevap;
                       try {
-                          yol = kaydet(sayfa);
+                          cevap = temizle(gemini(anahtar, istem));
+                      } catch (HttpHata e) {
+                          String ayrinti = e.getMessage() == null ? "" : e.getMessage();
+                          if (ayrinti.length() > 250) ayrinti = ayrinti.substring(0, 250);
+                          cevap = "Gemini hatası (" + e.kod + "): " + ayrinti;
                       } catch (Exception e) {
-                          yol = "kaydedilemedi";
+                          cevap = "Gemini hatası: " + e;
                       }
-                      final String y = yol;
-                      h.post(() -> bitir(metin + "\n\nKontrol görseli: " + y));
+                      final String son = ozet + "\n\n" + cevap;
+                      h.post(() -> bitir(son));
                   }).start();
+              }
+
+              private String temizle(String s) {
+                  s = s.replace("**", "").replace("##", "").replace("#", "");
+                  s = s.replaceAll("(?m)^\\s*\\*\\s+", "• ");
+                  return s.trim();
+              }
+
+              private String gemini(String anahtar, String istem) throws Exception {
+                  SharedPreferences ayar = getSharedPreferences("ayar", MODE_PRIVATE);
+                  String kayitli = ayar.getString("model", null);
+                  HttpHata son = null;
+                  if (kayitli != null) {
+                      try {
+                          return uret(anahtar, kayitli, istem);
+                      } catch (HttpHata e) {
+                          son = e;
+                          if (e.kod != 404 && e.kod != 403) throw e;
+                      }
+                  }
+                  List<String> adaylar = modelListesi(anahtar);
+                  int denenen = 0;
+                  for (String m : adaylar) {
+                      if (m.equals(kayitli)) continue;
+                      if (denenen >= 3) break;
+                      denenen++;
+                      try {
+                          String c = uret(anahtar, m, istem);
+                          ayar.edit().putString("model", m).apply();
+                          return c;
+                      } catch (HttpHata e) {
+                          son = e;
+                          if (e.kod != 404 && e.kod != 403) throw e;
+                      }
+                  }
+                  if (son != null) throw son;
+                  throw new Exception("Uygun Flash modeli bulunamadı");
+              }
+
+              private List<String> modelListesi(String anahtar) throws Exception {
+                  String yanit = http("GET", ADRES + "?pageSize=200", anahtar, null);
+                  JSONArray arr = new JSONObject(yanit).getJSONArray("models");
+                  Pattern p = Pattern.compile("^models/gemini-(\\d+)(?:\\.(\\d+))?-flash$");
+                  final List<int[]> surum = new ArrayList<>();
+                  final List<String> isim = new ArrayList<>();
+                  for (int i = 0; i < arr.length(); i++) {
+                      JSONObject m = arr.getJSONObject(i);
+                      String ad = m.optString("name");
+                      Matcher mm = p.matcher(ad);
+                      if (!mm.matches()) continue;
+                      JSONArray yontem = m.optJSONArray("supportedGenerationMethods");
+                      boolean tamam = false;
+                      if (yontem != null) {
+                          for (int j = 0; j < yontem.length(); j++) {
+                              if ("generateContent".equals(yontem.optString(j))) tamam = true;
+                          }
+                      }
+                      if (!tamam) continue;
+                      int bas = Integer.parseInt(mm.group(1));
+                      int alt = mm.group(2) == null ? 0 : Integer.parseInt(mm.group(2));
+                      surum.add(new int[]{bas, alt});
+                      isim.add(ad.substring("models/".length()));
+                  }
+                  List<Integer> sira = new ArrayList<>();
+                  for (int i = 0; i < isim.size(); i++) sira.add(i);
+                  Collections.sort(sira, (a, b) -> {
+                      int[] x = surum.get(a);
+                      int[] y = surum.get(b);
+                      if (x[0] != y[0]) return y[0] - x[0];
+                      return y[1] - x[1];
+                  });
+                  List<String> sonuc = new ArrayList<>();
+                  for (int i : sira) sonuc.add(isim.get(i));
+                  return sonuc;
+              }
+
+              private String uret(String anahtar, String model, String istem) throws Exception {
+                  JSONObject parca = new JSONObject().put("text", istem);
+                  JSONObject icerik = new JSONObject().put("parts", new JSONArray().put(parca));
+                  JSONObject govde = new JSONObject().put("contents", new JSONArray().put(icerik));
+                  String yanit = http("POST", ADRES + "/" + model + ":generateContent", anahtar, govde.toString());
+                  JSONArray adaylar = new JSONObject(yanit).optJSONArray("candidates");
+                  if (adaylar == null || adaylar.length() == 0) {
+                      throw new Exception("Boş yanıt geldi (içerik engellenmiş olabilir).");
+                  }
+                  JSONArray parts = adaylar.getJSONObject(0).getJSONObject("content").getJSONArray("parts");
+                  StringBuilder sb = new StringBuilder();
+                  for (int i = 0; i < parts.length(); i++) {
+                      sb.append(parts.getJSONObject(i).optString("text"));
+                  }
+                  return sb.toString();
+              }
+
+              private String http(String yontem, String adres, String anahtar, String govde) throws Exception {
+                  HttpURLConnection c = (HttpURLConnection) new URL(adres).openConnection();
+                  c.setRequestMethod(yontem);
+                  c.setConnectTimeout(10000);
+                  c.setReadTimeout(45000);
+                  c.setRequestProperty("x-goog-api-key", anahtar);
+                  if (govde != null) {
+                      c.setDoOutput(true);
+                      c.setRequestProperty("Content-Type", "application/json");
+                      OutputStream os = c.getOutputStream();
+                      os.write(govde.getBytes("UTF-8"));
+                      os.close();
+                  }
+                  int kod = c.getResponseCode();
+                  InputStream is = kod >= 400 ? c.getErrorStream() : c.getInputStream();
+                  StringBuilder sb = new StringBuilder();
+                  if (is != null) {
+                      BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+                      String satir;
+                      while ((satir = br.readLine()) != null) sb.append(satir).append('\n');
+                      br.close();
+                  }
+                  c.disconnect();
+                  if (kod >= 400) throw new HttpHata(kod, sb.toString());
+                  return sb.toString();
               }
 
               private boolean siyahMi(Bitmap b) {
@@ -660,36 +856,6 @@ jobs:
                       }
                   }
                   return true;
-              }
-
-              private String kaydet(Bitmap b) throws Exception {
-                  String ad = "wr_kontrol_" + System.currentTimeMillis() + ".jpg";
-                  if (Build.VERSION.SDK_INT >= 29) {
-                      ContentValues cv = new ContentValues();
-                      cv.put(MediaStore.Images.Media.DISPLAY_NAME, ad);
-                      cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                      cv.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/WRBalon");
-                      Uri uri = getContentResolver().insert(
-                              MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
-                      OutputStream os = getContentResolver().openOutputStream(uri);
-                      b.compress(Bitmap.CompressFormat.JPEG, 95, os);
-                      os.close();
-                      return "Pictures/WRBalon/" + ad;
-                  } else {
-                      File dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
-                      File f = new File(dir, ad);
-                      FileOutputStream os = new FileOutputStream(f);
-                      b.compress(Bitmap.CompressFormat.JPEG, 95, os);
-                      os.close();
-                      return f.getAbsolutePath();
-                  }
-              }
-
-              private void bitir(String mesaj) {
-                  mesgul = false;
-                  if (durum != null) durum.setText(mesaj);
-                  if (bubble != null) bubble.setVisibility(View.VISIBLE);
-                  if (panel != null) panel.setVisibility(View.VISIBLE);
               }
 
               @Override
