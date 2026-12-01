@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 4
-                  versionName '1.3'
+                  versionCode 5
+                  versionName '1.3.1'
               }
               signingConfigs {
                   debug {
@@ -531,6 +531,19 @@ jobs:
                   return Bitmap.createBitmap(b, x, y, w, hh);
               }
 
+              private int maviFark(Bitmap b) {
+                  int w = b.getWidth();
+                  int hh = b.getHeight();
+                  int[] px = new int[w * hh];
+                  b.getPixels(px, 0, w, 0, 0, w, hh);
+                  int[] d = new int[px.length];
+                  for (int i = 0; i < px.length; i++) {
+                      d[i] = Color.blue(px[i]) - Color.red(px[i]);
+                  }
+                  java.util.Arrays.sort(d);
+                  return d[d.length / 2];
+              }
+
               private Bitmap onIsle(Bitmap b) {
                   Bitmap o = Bitmap.createBitmap(b.getWidth() * 3 + 24, b.getHeight() * 3 + 24,
                           Bitmap.Config.ARGB_8888);
@@ -563,13 +576,13 @@ jobs:
 
                       for (int i = 0; i < 5; i++) {
                           float cy = 298f + 147f * i;
-                          int renk = bmp.getPixel((int) (860 * sx), (int) (cy * sy));
-                          mavi[i] = Color.blue(renk) - Color.red(renk);
                           for (int takim = 0; takim < 2; takim++) {
                               int k = takim * 5 + i;
                               float nx0 = takim == 0 ? 445f : 1350f;
                               float nx1 = takim == 0 ? 650f : 1620f;
-                              adlar[k] = kes(bmp, nx0, cy - 12f, nx1, cy + 16f, sx, sy);
+                              float ya = takim == 0 ? cy - 12f : cy - 15f;
+                              adlar[k] = kes(bmp, nx0, ya, nx1, ya + 28f, sx, sy);
+                              if (takim == 0) mavi[i] = maviFark(adlar[k]);
                               int gh = Math.max(1, adlar[k].getHeight() * 280 / adlar[k].getWidth());
                               cv.drawBitmap(adlar[k], null,
                                       new Rect(0, k * 100 + 10, 280, k * 100 + 10 + gh), pt);
