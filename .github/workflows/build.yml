@@ -26,7 +26,7 @@ jobs:
 
       - name: Proje dosyalarını yaz
         run: |
-          mkdir -p app/src/main/java/com/wrbalon
+          mkdir -p app/src/main/java/com/wrbalon app/src/main/res/drawable
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 8
-                  versionName '1.4.2'
+                  versionCode 9
+                  versionName '1.5'
               }
               signingConfigs {
                   debug {
@@ -99,9 +99,13 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <application
+                  android:icon="@drawable/ic_launcher"
                   android:label="WR Balon"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar">
-                  <activity android:name=".MainActivity" android:exported="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTop">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -111,6 +115,16 @@ jobs:
                       android:name=".BalonService"
                       android:exported="false"
                       android:foregroundServiceType="mediaProjection" />
+                  <service
+                      android:name=".BalonTile"
+                      android:exported="true"
+                      android:icon="@drawable/ic_tile"
+                      android:label="WR Balon"
+                      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+                      <intent-filter>
+                          <action android:name="android.service.quicksettings.action.QS_TILE" />
+                      </intent-filter>
+                  </service>
               </application>
           </manifest>
           EOF
@@ -121,6 +135,7 @@ jobs:
           import android.Manifest;
           import android.app.Activity;
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.content.pm.PackageManager;
           import android.media.projection.MediaProjectionManager;
           import android.net.Uri;
@@ -151,12 +166,13 @@ jobs:
 
                   TextView t = new TextView(this);
                   t.setText("WR Balon\n\nGemini anahtarını kaydet, izni ver, balonu başlat. "
-                          + "Ekran paylaşımı sorulunca \"Tüm ekran\" seçeneğini seç.");
-                  t.setTextSize(18);
+                          + "Ekran paylaşımı sorulunca \"Tüm ekran\" seçeneğini seç.\n\n"
+                          + "İpucu: Hızlı ayarlar panelinde kalem simgesine basıp \"WR Balon\" "
+                          + "kutucuğunu ekle, oyundan çıkmadan oradan başlatabilirsin.");
+                  t.setTextSize(16);
                   l.addView(t);
 
-                  final android.content.SharedPreferences ayar =
-                          getSharedPreferences("ayar", MODE_PRIVATE);
+                  final SharedPreferences ayar = getSharedPreferences("ayar", MODE_PRIVATE);
                   final EditText anahtar = new EditText(this);
                   anahtar.setHint("Gemini API anahtarı (AI Studio'dan)");
                   anahtar.setSingleLine(true);
@@ -181,15 +197,7 @@ jobs:
 
                   Button basla = new Button(this);
                   basla.setText("2) Balonu başlat");
-                  basla.setOnClickListener(v -> {
-                      if (!Settings.canDrawOverlays(this)) {
-                          Toast.makeText(this, "Önce 1. butondan izin ver", Toast.LENGTH_LONG).show();
-                          return;
-                      }
-                      MediaProjectionManager m =
-                              (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-                      startActivityForResult(m.createScreenCaptureIntent(), ISTEK);
-                  });
+                  basla.setOnClickListener(v -> baslat());
                   l.addView(basla);
 
                   Button dur = new Button(this);
@@ -198,6 +206,33 @@ jobs:
                   l.addView(dur);
 
                   setContentView(l);
+                  otomatikKontrol();
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  otomatikKontrol();
+              }
+
+              private void otomatikKontrol() {
+                  if (getIntent().getBooleanExtra("otomatik", false)) {
+                      getIntent().removeExtra("otomatik");
+                      baslat();
+                  }
+              }
+
+              private void baslat() {
+                  if (!Settings.canDrawOverlays(this)) {
+                      Toast.makeText(this, "Önce üstte gösterme iznini ver", Toast.LENGTH_LONG).show();
+                      startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                              Uri.parse("package:" + getPackageName())));
+                      return;
+                  }
+                  MediaProjectionManager m =
+                          (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                  startActivityForResult(m.createScreenCaptureIntent(), ISTEK);
               }
 
               @Override
@@ -209,6 +244,7 @@ jobs:
                       i.putExtra("code", resultCode);
                       i.putExtra("data", data);
                       startForegroundService(i);
+                      finish();
                   } else {
                       Toast.makeText(this, "Ekran yakalama izni verilmedi", Toast.LENGTH_LONG).show();
                   }
@@ -227,6 +263,7 @@ jobs:
           import android.content.SharedPreferences;
           import android.content.pm.ServiceInfo;
           import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
           import android.graphics.Canvas;
           import android.graphics.Color;
           import android.graphics.ColorMatrix;
@@ -234,6 +271,7 @@ jobs:
           import android.graphics.Paint;
           import android.graphics.PixelFormat;
           import android.graphics.Rect;
+          import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
           import android.hardware.display.DisplayManager;
           import android.hardware.display.VirtualDisplay;
@@ -251,8 +289,9 @@ jobs:
           import android.view.MotionEvent;
           import android.view.Surface;
           import android.view.View;
+          import android.view.ViewGroup;
           import android.view.WindowManager;
-          import android.widget.Button;
+          import android.widget.ImageView;
           import android.widget.LinearLayout;
           import android.widget.ScrollView;
           import android.widget.TextView;
@@ -273,8 +312,15 @@ jobs:
           import java.net.URL;
           import java.nio.ByteBuffer;
           import java.util.ArrayList;
+          import java.util.Arrays;
           import java.util.Collections;
+          import java.util.HashMap;
+          import java.util.Iterator;
+          import java.util.LinkedHashMap;
           import java.util.List;
+          import java.util.Locale;
+          import java.util.Map;
+          import java.util.concurrent.ConcurrentHashMap;
           import java.util.regex.Matcher;
           import java.util.regex.Pattern;
 
@@ -289,12 +335,101 @@ jobs:
                   }
               }
 
+              static class Oneri {
+                  String baslik = "";
+                  final List<String[]> build = new ArrayList<>();
+                  final List<String[]> alt = new ArrayList<>();
+                  final List<String> ipucu = new ArrayList<>();
+              }
+
               private static final String ADRES = "https://generativelanguage.googleapis.com/v1beta/models";
+              private static final String DD = "https://ddragon.leagueoflegends.com";
+              private static final int ALTIN = 0xFFC8AA6E;
+
+              // anahtar:hasar(P fiziksel, M büyü, X karışık):sınıf(T tank, F dövüşçü, M büyücü, A suikastçı, C nişancı, S destek)
+              private static final String TABLO =
+                      "aatrox:P:F,ahri:M:M,akali:M:A,akshan:P:C,alistar:M:T,amumu:M:T,annie:M:M,ashe:P:C,"
+                      + "aurelionsol:M:M,belveth:P:F,blitzcrank:M:T,brand:M:M,braum:P:T,caitlyn:P:C,camille:P:F,"
+                      + "corki:X:C,darius:P:F,diana:M:A,drmundo:X:T,draven:P:C,ekko:M:A,elise:M:A,evelynn:M:A,"
+                      + "ezreal:X:C,fiddlesticks:M:M,fiora:P:F,fizz:M:A,galio:M:T,gangplank:P:F,garen:P:F,"
+                      + "gnar:P:T,gragas:M:F,graves:P:C,gwen:M:F,hecarim:P:F,heimerdinger:M:M,illaoi:P:F,"
+                      + "irelia:P:F,ivern:M:S,janna:M:S,jarvaniv:P:F,jax:X:F,jayce:P:F,jhin:P:C,jinx:P:C,"
+                      + "kaisa:X:C,kalista:P:C,karma:M:S,karthus:M:M,kassadin:M:A,katarina:M:A,kayle:X:F,"
+                      + "kayn:P:A,kennen:M:M,khazix:P:A,kindred:P:C,kled:P:F,kogmaw:X:C,leblanc:M:A,leesin:P:F,"
+                      + "leona:M:T,lillia:M:M,lissandra:M:M,lucian:P:C,lulu:M:S,lux:M:M,malphite:M:T,maokai:M:T,"
+                      + "masteryi:P:A,milio:M:S,missfortune:P:C,mordekaiser:M:F,morgana:M:M,naafiri:P:A,nami:M:S,"
+                      + "nasus:P:F,nautilus:M:T,nidalee:M:A,nilah:P:C,nocturne:P:A,norra:M:S,nunuwillump:M:T,"
+                      + "olaf:P:F,orianna:M:M,ornn:P:T,pantheon:P:F,poppy:P:T,pyke:P:A,qiyana:P:A,rakan:M:S,"
+                      + "rammus:M:T,reksai:P:A,renataglasc:M:S,renekton:P:F,rengar:P:A,riven:P:F,rumble:M:M,"
+                      + "ryze:M:M,samira:P:C,senna:P:C,seraphine:M:S,sett:P:F,shen:X:T,shyvana:X:F,singed:M:T,"
+                      + "sion:P:T,sivir:P:C,skarner:P:T,smolder:P:C,sona:M:S,soraka:M:S,swain:M:M,sylas:M:F,"
+                      + "syndra:M:M,tahmkench:M:T,talon:P:A,teemo:M:M,thresh:M:S,tristana:P:C,trundle:P:F,"
+                      + "tryndamere:P:F,twistedfate:M:M,twitch:P:C,urgot:P:F,varus:X:C,vayne:P:C,veigar:M:M,"
+                      + "velkoz:M:M,vex:M:M,vi:P:F,viego:P:A,viktor:M:M,vladimir:M:M,volibear:P:F,warwick:P:F,"
+                      + "wukong:P:F,xayah:P:C,xerath:M:M,xinzhao:P:F,yasuo:P:F,yone:P:A,yorick:P:F,yuumi:M:S,"
+                      + "zed:P:A,zeri:P:C,ziggs:M:M,zilean:M:S,zoe:M:M,zyra:M:S";
+
+              private static final String IYILESTIREN =
+                      ",soraka,vladimir,warwick,aatrox,swain,drmundo,yuumi,sylas,";
+
+              private static final String[][] NEDEN_TABLO = {
+                      {"Mercury's Treads", "Büyü direnci ve sersemletme azaltma"},
+                      {"Plated Steelcaps", "Fiziksel saldırı hasarını azaltır"},
+                      {"Sorcerer's Shoes", "Büyü delme"},
+                      {"Berserker's Greaves", "Saldırı hızı"},
+                      {"Ionian Boots of Lucidity", "Yetenek hızı"},
+                      {"Boots of Swiftness", "Hareket hızı"},
+                      {"Sunfire Aegis", "Can, zırh ve yakında sürekli hasar"},
+                      {"Spirit Visage", "Büyü direnci ve iyileşme gücü"},
+                      {"Force of Nature", "Yüksek büyü direnci"},
+                      {"Abyssal Mask", "Büyü direnci, büyücülerin hasarını artırır"},
+                      {"Banshee's Veil", "Büyü kalkanı"},
+                      {"Randuin's Omen", "Zırh, saldırı yapanları yavaşlatır"},
+                      {"Frozen Heart", "Zırh, rakibin saldırı hızını düşürür"},
+                      {"Thornmail", "Zırh ve iyileşmeyi azaltma"},
+                      {"Gargoyle Stoneplate", "Savaşta zırh ve büyü direnci"},
+                      {"Warmog's Armor", "Yüksek can ve yenilenme"},
+                      {"Trinity Force", "Hasar, hız ve can"},
+                      {"Sterak's Gage", "Kalkan ve dayanıklılık"},
+                      {"Black Cleaver", "Zırh delme"},
+                      {"Death's Dance", "Hasarı geciktirir, can çalar"},
+                      {"Maw of Malmortius", "Büyü direnci ve kalkan"},
+                      {"Guardian Angel", "Ölünce yeniden doğma"},
+                      {"Duskblade of Draktharr", "Suikastçıya ani hasar"},
+                      {"Youmuu's Ghostblade", "Hareket hızı ve baskın"},
+                      {"Serylda's Grudge", "Zırh delme ve yavaşlatma"},
+                      {"Edge of Night", "Büyü kalkanı"},
+                      {"Luden's Tempest", "Ani büyü hasarı"},
+                      {"Rabadon's Deathcap", "Büyü gücünü çarpar"},
+                      {"Zhonya's Hourglass", "Zırh ve zaman durdurma"},
+                      {"Void Staff", "Büyü delme"},
+                      {"Morellonomicon", "Büyü gücü ve iyileşmeyi azaltma"},
+                      {"Infinity Edge", "Kritik hasarı artırır"},
+                      {"Phantom Dancer", "Saldırı hızı ve hareket hızı"},
+                      {"Bloodthirster", "Hasar ve can çalma"},
+                      {"Runaan's Hurricane", "Çoklu hedefe saldırı"},
+                      {"Lord Dominik's Regards", "Zırh delme"},
+                      {"Mortal Reminder", "Zırh delme ve iyileşmeyi azaltma"},
+                      {"Shurelya's Battlesong", "Takıma hız"},
+                      {"Redemption", "Takım iyileştirme"},
+                      {"Ardent Censer", "İyileşme ve saldırı hızı desteği"},
+                      {"Locket of the Iron Solari", "Takıma kalkan"},
+                      {"Mikael's Blessing", "Dost kontrol temizleme"},
+                      {"Knight's Vow", "Dostu koruma"}
+              };
+              private static final String GRUP_BUYU =
+                      ",Mercury's Treads,Spirit Visage,Force of Nature,Abyssal Mask,Banshee's Veil,Maw of Malmortius,";
+              private static final String GRUP_ZIRH =
+                      ",Plated Steelcaps,Frozen Heart,Thornmail,Randuin's Omen,Gargoyle Stoneplate,";
+              private static final String GRUP_TANK =
+                      ",Black Cleaver,Lord Dominik's Regards,Serylda's Grudge,Void Staff,";
+              private static final String GRUP_IYILESME =
+                      ",Thornmail,Morellonomicon,Mortal Reminder,";
 
               private WindowManager wm;
               private TextView bubble;
-              private TextView durum;
               private LinearLayout panel;
+              private LinearLayout icerik;
               private WindowManager.LayoutParams bp, pp;
               private final Handler h = new Handler(Looper.getMainLooper());
 
@@ -304,6 +439,25 @@ jobs:
               private int rw, rh, rdpi;
               private boolean mesgul = false;
               private TextRecognizer rec;
+
+              private final Map<String, String[]> tablo = new LinkedHashMap<>();
+              private final Map<String, String> ddIsim = new HashMap<>();
+              private final Map<String, Bitmap> ikonOnbellek = new ConcurrentHashMap<>();
+              private String ddSurum;
+              private boolean ddHazir = false;
+
+              private HttpHata sonHata;
+              private String sonModel;
+
+              private final Map<String, String> ddEn = new ConcurrentHashMap<>();
+              private final Map<String, String> ddTr = new ConcurrentHashMap<>();
+              private final List<String> ddListe = new ArrayList<>();
+              private long ddSonHata = 0;
+
+              private final Runnable guvenlik = () -> {
+                  mesgul = false;
+                  if (bubble != null) bubble.setVisibility(View.VISIBLE);
+              };
 
               @Override
               public IBinder onBind(Intent intent) {
@@ -345,7 +499,7 @@ jobs:
 
                   if (bubble == null) kur();
                   if (proj == null) {
-                      durum.setText("Ekran yakalama başlatılamadı. Uygulamadan balonu yeniden başlat.");
+                      gosterMetin("Ekran yakalama başlatılamadı. Uygulamadan balonu yeniden başlat.");
                   }
                   return START_NOT_STICKY;
               }
@@ -372,6 +526,38 @@ jobs:
                   return dm;
               }
 
+              private int dp(int v) {
+                  return Math.round(v * getResources().getDisplayMetrics().density);
+              }
+
+              // ---------------------------------------------------------------- arayüz
+
+              private TextView metinView(String t, int renk, float sp, boolean kalin) {
+                  TextView v = new TextView(this);
+                  v.setText(t);
+                  v.setTextColor(renk);
+                  v.setTextSize(sp);
+                  if (kalin) v.setTypeface(Typeface.DEFAULT_BOLD);
+                  return v;
+              }
+
+              private TextView dugme(String yazi, int renk, boolean dolu) {
+                  TextView v = metinView(yazi, dolu ? Color.WHITE : renk, 14, true);
+                  v.setGravity(Gravity.CENTER);
+                  v.setPadding(dp(8), dp(11), dp(8), dp(11));
+                  GradientDrawable d = new GradientDrawable();
+                  d.setCornerRadius(dp(10));
+                  if (dolu) {
+                      d.setColor(renk);
+                  } else {
+                      d.setColor(0x00000000);
+                      d.setStroke(dp(2), renk);
+                  }
+                  v.setBackground(d);
+                  v.setClickable(true);
+                  return v;
+              }
+
               private void kur() {
                   wm = (WindowManager) getSystemService(WINDOW_SERVICE);
                   int tip = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
@@ -381,14 +567,17 @@ jobs:
                   bubble = new TextView(this);
                   bubble.setText("WR");
                   bubble.setTextColor(Color.WHITE);
-                  bubble.setTextSize(16);
+                  bubble.setTextSize(15);
+                  bubble.setTypeface(Typeface.DEFAULT_BOLD);
                   bubble.setGravity(Gravity.CENTER);
                   GradientDrawable g = new GradientDrawable();
                   g.setShape(GradientDrawable.OVAL);
-                  g.setColor(0xCC1565C0);
+                  g.setColor(0xE61565C0);
+                  g.setStroke(dp(2), ALTIN);
                   bubble.setBackground(g);
 
-                  bp = new WindowManager.LayoutParams(150, 150, tip, bayrak, PixelFormat.TRANSLUCENT);
+                  int bs = dp(54);
+                  bp = new WindowManager.LayoutParams(bs, bs, tip, bayrak, PixelFormat.TRANSLUCENT);
                   bp.gravity = Gravity.TOP | Gravity.START;
                   bp.x = 20;
                   bp.y = 300;
@@ -415,6 +604,7 @@ jobs:
                                   bp.x = sx + (int) dx;
                                   bp.y = sy + (int) dy;
                                   wm.updateViewLayout(bubble, bp);
+                                  if (panel != null && panel.getVisibility() == View.VISIBLE) konumla();
                                   return true;
                               case MotionEvent.ACTION_UP:
                                   if (!moved) toggle();
@@ -427,57 +617,189 @@ jobs:
 
                   panel = new LinearLayout(this);
                   panel.setOrientation(LinearLayout.VERTICAL);
-                  panel.setPadding(32, 24, 32, 24);
+                  panel.setPadding(dp(14), dp(10), dp(14), dp(12));
                   GradientDrawable pg = new GradientDrawable();
-                  pg.setColor(0xEE222222);
-                  pg.setCornerRadius(32);
+                  pg.setColor(0xF2111A24);
+                  pg.setCornerRadius(dp(18));
+                  pg.setStroke(dp(2), ALTIN);
                   panel.setBackground(pg);
 
-                  durum = new TextView(this);
-                  durum.setText("Hazır. Skor tablosunu aç, balona dokunup \"Ekranı yakala\"ya bas.");
-                  durum.setTextColor(Color.WHITE);
-                  durum.setTextSize(14);
+                  LinearLayout ust = new LinearLayout(this);
+                  ust.setOrientation(LinearLayout.HORIZONTAL);
+                  ust.setGravity(Gravity.CENTER_VERTICAL);
+                  TextView baslik = metinView("WR BALON", ALTIN, 14, true);
+                  ust.addView(baslik, new LinearLayout.LayoutParams(
+                          0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  TextView gizle = metinView("X", 0xFFB8C0CC, 16, true);
+                  gizle.setPadding(dp(12), dp(2), dp(4), dp(2));
+                  gizle.setOnClickListener(v -> panel.setVisibility(View.GONE));
+                  ust.addView(gizle);
+                  panel.addView(ust);
+
+                  icerik = new LinearLayout(this);
+                  icerik.setOrientation(LinearLayout.VERTICAL);
                   ScrollView sv = new ScrollView(this);
-                  sv.addView(durum);
-                  panel.addView(sv, new LinearLayout.LayoutParams(820, 520));
+                  sv.addView(icerik);
+                  LinearLayout.LayoutParams svp = new LinearLayout.LayoutParams(dp(320), dp(230));
+                  svp.topMargin = dp(6);
+                  panel.addView(sv, svp);
 
-                  Button yakala = new Button(this);
-                  yakala.setText("Ekranı yakala");
-                  yakala.setOnClickListener(v -> yakala());
-                  panel.addView(yakala);
-
-                  Button kapat = new Button(this);
-                  kapat.setText("Balonu kapat");
-                  kapat.setOnClickListener(v -> stopSelf());
-                  panel.addView(kapat);
+                  LinearLayout butonlar = new LinearLayout(this);
+                  butonlar.setOrientation(LinearLayout.HORIZONTAL);
+                  TextView yak = dugme("Ekranı yakala", 0xFF1E6FD9, true);
+                  yak.setOnClickListener(v -> yakala());
+                  TextView kap = dugme("Kapat", 0xFFD9534F, false);
+                  kap.setOnClickListener(v -> stopSelf());
+                  LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(
+                          0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f);
+                  l1.rightMargin = dp(8);
+                  butonlar.addView(yak, l1);
+                  butonlar.addView(kap, new LinearLayout.LayoutParams(
+                          0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  bl.topMargin = dp(8);
+                  panel.addView(butonlar, bl);
 
                   pp = new WindowManager.LayoutParams(
                           WindowManager.LayoutParams.WRAP_CONTENT,
                           WindowManager.LayoutParams.WRAP_CONTENT,
                           tip, bayrak, PixelFormat.TRANSLUCENT);
                   pp.gravity = Gravity.TOP | Gravity.START;
+                  gosterMetin("Hazır. Skor tablosunu aç, sonra \"Ekranı yakala\"ya bas.");
                   panel.setVisibility(View.GONE);
                   wm.addView(panel, pp);
+                  new Thread(() -> {
+                      try {
+                          ddYukle();
+                      } catch (Exception ignored) {
+                      }
+                  }).start();
+              }
+
+              private void konumla() {
+                  if (panel == null || wm == null) return;
+                  DisplayMetrics dm = olcu();
+                  int pw = panel.getWidth() > 0 ? panel.getWidth() : dp(350);
+                  int ph = panel.getHeight() > 0 ? panel.getHeight() : dp(340);
+                  int x = bp.x + bp.width + dp(8);
+                  if (x + pw > dm.widthPixels) x = Math.max(0, bp.x - pw - dp(8));
+                  int y = Math.max(0, Math.min(bp.y - dp(10), dm.heightPixels - ph));
+                  pp.x = x;
+                  pp.y = y;
+                  try {
+                      wm.updateViewLayout(panel, pp);
+                  } catch (Exception ignored) {
+                  }
               }
 
               private void toggle() {
                   if (panel.getVisibility() == View.VISIBLE) {
                       panel.setVisibility(View.GONE);
                   } else {
-                      pp.x = bp.x + 170;
-                      pp.y = 20;
-                      wm.updateViewLayout(panel, pp);
-                      panel.setVisibility(View.VISIBLE);
+                      gorunur();
                   }
               }
+
+              private void gorunur() {
+                  if (bubble != null) bubble.setVisibility(View.VISIBLE);
+                  if (panel != null) {
+                      panel.setVisibility(View.VISIBLE);
+                      konumla();
+                      panel.post(this::konumla);
+                  }
+              }
+
+              private void gosterMetin(String mesaj) {
+                  if (icerik == null) return;
+                  icerik.removeAllViews();
+                  icerik.addView(metinView(mesaj, Color.WHITE, 13.5f, false));
+                  gorunur();
+              }
+
+              private void bitir(String mesaj) {
+                  mesgul = false;
+                  gosterMetin(mesaj);
+              }
+
+              private TextView bolum(String t) {
+                  TextView v = metinView(t, ALTIN, 11.5f, true);
+                  v.setPadding(0, dp(10), 0, dp(2));
+                  return v;
+              }
+
+              private View esyaSatiri(int sira, String ad, String tr, String neden) {
+                  LinearLayout satir = new LinearLayout(this);
+                  satir.setOrientation(LinearLayout.HORIZONTAL);
+                  satir.setGravity(Gravity.CENTER_VERTICAL);
+                  satir.setPadding(0, dp(5), 0, dp(5));
+
+                  ImageView iv = new ImageView(this);
+                  iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                  iv.setPadding(dp(2), dp(2), dp(2), dp(2));
+                  GradientDrawable kutu = new GradientDrawable();
+                  kutu.setColor(0xFF0B1118);
+                  kutu.setCornerRadius(dp(8));
+                  kutu.setStroke(dp(1), 0xFF5B4A2A);
+                  iv.setBackground(kutu);
+                  satir.addView(iv, new LinearLayout.LayoutParams(dp(46), dp(46)));
+
+                  LinearLayout yazi = new LinearLayout(this);
+                  yazi.setOrientation(LinearLayout.VERTICAL);
+                  yazi.setPadding(dp(10), 0, 0, 0);
+                  final String onEk = sira > 0 ? sira + ". " : "";
+                  String ilk = onEk + ad;
+                  if (tr != null && !tr.trim().isEmpty()) ilk += " (" + tr.trim() + ")";
+                  final TextView baslikV = metinView(ilk, Color.WHITE, 14f, true);
+                  yazi.addView(baslikV);
+                  final TextView enV = metinView("", 0xFF8FA0B3, 11f, false);
+                  enV.setVisibility(View.GONE);
+                  yazi.addView(enV);
+                  if (neden != null && !neden.trim().isEmpty()) {
+                      yazi.addView(metinView(neden.trim(), 0xFFB8C0CC, 12f, false));
+                  }
+                  satir.addView(yazi, new LinearLayout.LayoutParams(
+                          0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                  ikonYukle(ad, iv, baslikV, enV, onEk);
+                  return satir;
+              }
+
+              private void oneriCiz(String ozet, Oneri o, String not) {
+                  if (icerik == null) return;
+                  icerik.removeAllViews();
+                  icerik.addView(metinView(ozet, 0xFF8FA0B3, 11.5f, false));
+                  icerik.addView(bolum(o.baslik));
+                  if (not != null && !not.isEmpty()) {
+                      icerik.addView(metinView(not, 0xFFE0B64A, 11.5f, false));
+                  }
+                  icerik.addView(bolum("BUILD SIRASI"));
+                  for (int i = 0; i < o.build.size(); i++) {
+                      String[] e = o.build.get(i);
+                      icerik.addView(esyaSatiri(i + 1, e[0], e[1], e[2]));
+                  }
+                  if (!o.alt.isEmpty()) {
+                      icerik.addView(bolum("ALTERNATİF"));
+                      for (String[] e : o.alt) icerik.addView(esyaSatiri(0, e[0], e[1], e[2]));
+                  }
+                  if (!o.ipucu.isEmpty()) {
+                      icerik.addView(bolum("İPUÇLARI"));
+                      for (String t : o.ipucu) icerik.addView(metinView("• " + t, Color.WHITE, 12.5f, false));
+                  }
+                  gorunur();
+              }
+
+              // ------------------------------------------------------------ ekran yakalama
 
               private void yakala() {
                   if (mesgul) return;
                   if (proj == null || reader == null) {
-                      durum.setText("Ekran izni yok. Uygulamadan balonu yeniden başlat.");
+                      gosterMetin("Ekran izni yok. Uygulamadan balonu yeniden başlat.");
                       return;
                   }
                   mesgul = true;
+                  h.removeCallbacks(guvenlik);
+                  h.postDelayed(guvenlik, 90000);
                   panel.setVisibility(View.GONE);
                   bubble.setVisibility(View.INVISIBLE);
                   h.postDelayed(() -> {
@@ -581,7 +903,7 @@ jobs:
                   for (int i = 0; i < px.length; i++) {
                       d[i] = Color.blue(px[i]) - Color.red(px[i]);
                   }
-                  java.util.Arrays.sort(d);
+                  Arrays.sort(d);
                   return d[d.length / 2];
               }
 
@@ -598,6 +920,16 @@ jobs:
                           0, 0, 0, 1, 0})));
                   c.drawBitmap(b, null, new Rect(12, 12, 12 + b.getWidth() * 3, 12 + b.getHeight() * 3), p);
                   return o;
+              }
+
+              private boolean siyahMi(Bitmap b) {
+                  for (int i = 1; i < 20; i++) {
+                      for (int j = 1; j < 10; j++) {
+                          int c = b.getPixel(b.getWidth() * i / 20, b.getHeight() * j / 10);
+                          if (Color.red(c) + Color.green(c) + Color.blue(c) > 30) return false;
+                      }
+                  }
+                  return true;
               }
 
               private void analiz(final Bitmap bmp) {
@@ -653,17 +985,6 @@ jobs:
                   }
               }
 
-              private void goster(String mesaj) {
-                  if (durum != null) durum.setText(mesaj);
-                  if (bubble != null) bubble.setVisibility(View.VISIBLE);
-                  if (panel != null) panel.setVisibility(View.VISIBLE);
-              }
-
-              private void bitir(String mesaj) {
-                  mesgul = false;
-                  goster(mesaj);
-              }
-
               private String liste(String[] ad, int bas, int son, int ben) {
                   StringBuilder sb = new StringBuilder();
                   for (int i = bas; i < son; i++) {
@@ -675,6 +996,14 @@ jobs:
               }
 
               private void analizBitti(final String[] ad, final int ben) {
+                  try {
+                      analizBitti2(ad, ben);
+                  } catch (Exception e) {
+                      bitir("Hata: " + e);
+                  }
+              }
+
+              private void analizBitti2(final String[] ad, final int ben) {
                   Pattern gecerli = Pattern.compile("[A-Za-z][A-Za-z' .&\\-]{2,}");
                   int iyi = 0;
                   for (int i = 0; i < 10; i++) {
@@ -693,57 +1022,114 @@ jobs:
                       bitir("Senin satırını bulamadım.\n\n" + ozet);
                       return;
                   }
+
+                  final String benim = ad[ben];
+                  final Oneri yerel = yedekOneri(benim, Arrays.copyOfRange(ad, 5, 10));
+
                   SharedPreferences ayar = getSharedPreferences("ayar", MODE_PRIVATE);
                   final String anahtar = ayar.getString("gemini_key", "").trim();
                   if (anahtar.isEmpty()) {
-                      bitir(ozet + "\n\nGemini anahtarı girilmemiş. Uygulamayı açıp anahtarı kaydet.");
+                      oneriCiz(ozet, yerel, "Gemini anahtarı girilmemiş, yerel öneri gösteriliyor.");
+                      mesgul = false;
                       return;
                   }
+                  oneriCiz(ozet, yerel, "Gemini'ye soruluyor… (şimdilik yerel öneri)");
 
-                  goster(ozet + "\n\nGemini'ye soruluyor…");
-                  final String benim = ad[ben];
                   final String istem = "Sen Wild Rift (League of Legends mobil) uzmanısın. Oyuncunun kahramanı: "
                           + benim + ". Takım arkadaşları: " + takim + ". Rakip takım: " + rakip + ".\n"
-                          + "Bu rakip kadroya karşı " + benim + " için şunları ver:\n"
-                          + "1) Tam build sırası: botlar dahil 6 eşya, sırayla; her eşya için tek cümlelik neden "
-                          + "(hangi rakibe veya tehdide karşı).\n"
-                          + "2) Duruma göre 2 alternatif eşya.\n"
-                          + "3) 2-3 kısa oyun içi ipucu (en tehlikeli rakip, nasıl oynanmalı).\n"
+                          + "Bu rakip kadroya karşı " + benim + " için build öner.\n"
+                          + "Yanıtı SADECE şu JSON biçiminde ver, başka hiçbir şey yazma:\n"
+                          + "{\"build\":[{\"item\":\"İngilizce eşya adı\",\"tr\":\"bildiğin Türkçe oyun içi adı veya boş\","
+                          + "\"neden\":\"en çok 12 kelimelik Türkçe neden\"}],"
+                          + "\"alternatif\":[{\"item\":\"\",\"tr\":\"\",\"neden\":\"\"}],"
+                          + "\"ipucu\":[\"kısa Türkçe ipucu\"]}\n"
+                          + "build: botlar dahil tam 6 eşya, alınma sırasıyla. alternatif: 2 eşya. ipucu: 2-3 madde "
+                          + "(en tehlikeli rakip, nasıl oynanmalı).\n"
                           + "Kurallar: Sadece Wild Rift'te gerçekten var olduğundan emin olduğun eşyaları yaz, "
-                          + "emin değilsen o eşyayı yazma. Eşya adını İngilizce yaz, bildiğin Türkçe oyun içi "
-                          + "adını parantez içinde ekle. Cevap Türkçe, kısa ve madde madde olsun, 200 kelimeyi "
-                          + "geçmesin. Yıldız veya başlık gibi biçimlendirme işareti kullanma.";
+                          + "emin değilsen yazma. Eşya adı oyundaki resmi İngilizce adıyla birebir olsun.";
 
                   new Thread(() -> {
-                      String cevap;
+                      Oneri ai = null;
+                      String hata = null;
+                      String liste = "";
                       try {
-                          cevap = temizle(gemini(anahtar, istem));
+                          ddYukle();
+                          if (ddListe.size() >= 20) liste = String.join(", ", ddListe);
+                      } catch (Exception ignored) {
+                      }
+                      final String tamIstem = liste.isEmpty() ? istem
+                              : istem + "\nEşya adlarını SADECE şu listeden seç ve birebir yaz: " + liste
+                              + "\nListedeki bir eşya Wild Rift'te yoksa onu seçme.";
+                      try {
+                          ai = jsonOneri(gemini(anahtar, tamIstem));
                       } catch (HttpHata e) {
                           if (e.kod == 0) {
-                              cevap = "Gemini zamanında yanıt vermedi (yoğunluk olabilir). "
-                                      + "Birkaç saniye sonra tekrar dene.";
+                              hata = "Gemini zamanında yanıt vermedi";
                           } else {
-                              String ayrinti = e.getMessage() == null ? "" : kisa(e.getMessage());
-                              if (ayrinti.length() > 250) ayrinti = ayrinti.substring(0, 250);
-                              cevap = "Gemini hatası (" + e.kod + "): " + ayrinti;
+                              hata = "Gemini hatası (" + e.kod + "): " + kisaMetin(e.getMessage());
                           }
                       } catch (Exception e) {
-                          cevap = "Gemini hatası: " + e;
+                          hata = "Gemini cevabı kullanılamadı";
                       }
-                      String alt = (sonModel != null && !cevap.startsWith("Gemini"))
-                              ? "\n\n(model: " + sonModel + ")" : "";
-                      final String son = ozet + "\n\n" + cevap + alt;
-                      h.post(() -> bitir(son));
+                      final Oneri aiF = ai;
+                      final String hataF = hata;
+                      h.post(() -> {
+                          if (aiF != null) {
+                              aiF.baslik = "GEMINI ÖNERİSİ";
+                              oneriCiz(ozet, aiF, "model: " + sonModel + " · eşyaları mağazada doğrula");
+                          } else {
+                              oneriCiz(ozet, yerel, hataF + ". Yerel öneri gösteriliyor.");
+                          }
+                          mesgul = false;
+                      });
                   }).start();
               }
 
-              private String temizle(String s) {
-                  s = s.replace("**", "").replace("##", "").replace("#", "");
-                  s = s.replaceAll("(?m)^\\s*\\*\\s+", "• ");
-                  return s.trim();
+              private String kisaMetin(String govde) {
+                  if (govde == null) return "";
+                  String m = kisa(govde);
+                  return m.length() > 160 ? m.substring(0, 160) : m;
               }
 
-              private HttpHata sonHata;
+              // ------------------------------------------------------------------ Gemini
+
+              private Oneri jsonOneri(String ham) throws Exception {
+                  String t = ham.trim();
+                  int a = t.indexOf('{');
+                  int b = t.lastIndexOf('}');
+                  if (a < 0 || b < a) throw new Exception("JSON yok");
+                  JSONObject j = new JSONObject(t.substring(a, b + 1));
+                  Oneri o = new Oneri();
+                  JSONArray bl = j.optJSONArray("build");
+                  if (bl != null) {
+                      for (int i = 0; i < bl.length(); i++) {
+                          JSONObject x = bl.getJSONObject(i);
+                          String ad = x.optString("item").trim();
+                          if (!ad.isEmpty()) {
+                              o.build.add(new String[]{ad, x.optString("tr"), x.optString("neden")});
+                          }
+                      }
+                  }
+                  JSONArray al = j.optJSONArray("alternatif");
+                  if (al != null) {
+                      for (int i = 0; i < al.length(); i++) {
+                          JSONObject x = al.getJSONObject(i);
+                          String ad = x.optString("item").trim();
+                          if (!ad.isEmpty()) {
+                              o.alt.add(new String[]{ad, x.optString("tr"), x.optString("neden")});
+                          }
+                      }
+                  }
+                  JSONArray ip = j.optJSONArray("ipucu");
+                  if (ip != null) {
+                      for (int i = 0; i < ip.length(); i++) {
+                          String s = ip.optString(i).trim();
+                          if (!s.isEmpty()) o.ipucu.add(s);
+                      }
+                  }
+                  if (o.build.isEmpty()) throw new Exception("Boş build");
+                  return o;
+              }
 
               private String dene(String anahtar, String model, String istem) throws Exception {
                   for (int deneme = 0; deneme < 2; deneme++) {
@@ -767,8 +1153,6 @@ jobs:
                   }
                   return null;
               }
-
-              private String sonModel;
 
               private String gemini(String anahtar, String istem) throws Exception {
                   sonHata = null;
@@ -846,8 +1230,10 @@ jobs:
 
               private String uret(String anahtar, String model, String istem) throws Exception {
                   JSONObject parca = new JSONObject().put("text", istem);
-                  JSONObject icerik = new JSONObject().put("parts", new JSONArray().put(parca));
-                  JSONObject govde = new JSONObject().put("contents", new JSONArray().put(icerik));
+                  JSONObject icerikJ = new JSONObject().put("parts", new JSONArray().put(parca));
+                  JSONObject govde = new JSONObject()
+                          .put("contents", new JSONArray().put(icerikJ))
+                          .put("generationConfig", new JSONObject().put("responseMimeType", "application/json"));
                   String yanit = http("POST", ADRES + "/" + model + ":generateContent", anahtar, govde.toString());
                   JSONArray adaylar = new JSONObject(yanit).optJSONArray("candidates");
                   if (adaylar == null || adaylar.length() == 0) {
@@ -866,7 +1252,7 @@ jobs:
                   c.setRequestMethod(yontem);
                   c.setConnectTimeout(10000);
                   c.setReadTimeout(30000);
-                  c.setRequestProperty("x-goog-api-key", anahtar);
+                  if (anahtar != null) c.setRequestProperty("x-goog-api-key", anahtar);
                   if (govde != null) {
                       c.setDoOutput(true);
                       c.setRequestProperty("Content-Type", "application/json");
@@ -888,46 +1274,387 @@ jobs:
                   return sb.toString();
               }
 
-              private boolean siyahMi(Bitmap b) {
-                  for (int i = 1; i < 20; i++) {
-                      for (int j = 1; j < 10; j++) {
-                          int c = b.getPixel(b.getWidth() * i / 20, b.getHeight() * j / 10);
-                          if (Color.red(c) + Color.green(c) + Color.blue(c) > 30) return false;
+              // ------------------------------------------------------------ eşya ikonları
+
+              private String norm(String s) {
+                  return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+              }
+
+              private int uzaklik(String a, String b) {
+                  int[] p = new int[b.length() + 1];
+                  int[] c = new int[b.length() + 1];
+                  for (int j = 0; j <= b.length(); j++) p[j] = j;
+                  for (int i = 1; i <= a.length(); i++) {
+                      c[0] = i;
+                      for (int j = 1; j <= b.length(); j++) {
+                          int m = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                          c[j] = Math.min(Math.min(c[j - 1] + 1, p[j] + 1), p[j - 1] + m);
+                      }
+                      int[] t = p;
+                      p = c;
+                      c = t;
+                  }
+                  return p[b.length()];
+              }
+
+              private synchronized void ddYukle() throws Exception {
+                  if (ddHazir) return;
+                  if (System.currentTimeMillis() - ddSonHata < 60000) {
+                      throw new Exception("Eşya verisi yakın zamanda alınamadı");
+                  }
+                  try {
+                      String v = http("GET", DD + "/api/versions.json", null, null);
+                      String surum = new JSONArray(v).getString(0);
+                      String it = http("GET", DD + "/cdn/" + surum + "/data/en_US/item.json", null, null);
+                      JSONObject data = new JSONObject(it).getJSONObject("data");
+                      Iterator<String> keys = data.keys();
+                      while (keys.hasNext()) {
+                          String id = keys.next();
+                          JSONObject o = data.getJSONObject(id);
+                          String ad = o.optString("name");
+                          String k = norm(ad);
+                          if (k.isEmpty()) continue;
+                          String eski = ddIsim.get(k);
+                          if (eski == null || id.length() < eski.length()) ddIsim.put(k, id);
+                          ddEn.put(id, ad);
+
+                          JSONObject gold = o.optJSONObject("gold");
+                          JSONObject maps = o.optJSONObject("maps");
+                          JSONArray into = o.optJSONArray("into");
+                          JSONArray tags = o.optJSONArray("tags");
+                          boolean harita = maps != null && maps.optBoolean("11", false);
+                          boolean satilik = gold != null && gold.optBoolean("purchasable", false);
+                          boolean magaza = o.optBoolean("inStore", true);
+                          boolean bot = false;
+                          if (tags != null) {
+                              for (int i = 0; i < tags.length(); i++) {
+                                  if ("Boots".equals(tags.optString(i))) bot = true;
+                              }
+                          }
+                          int toplam = gold == null ? 0 : gold.optInt("total", 0);
+                          boolean sonEsya = into == null || into.length() == 0;
+                          if (harita && satilik && magaza && sonEsya && !o.has("requiredChampion")
+                                  && (toplam >= 2000 || bot) && id.length() <= 4 && !ddListe.contains(ad)) {
+                              ddListe.add(ad);
+                          }
+                      }
+                      ddSurum = surum;
+                      try {
+                          String tr = http("GET", DD + "/cdn/" + surum + "/data/tr_TR/item.json", null, null);
+                          JSONObject td = new JSONObject(tr).getJSONObject("data");
+                          Iterator<String> k2 = td.keys();
+                          while (k2.hasNext()) {
+                              String id = k2.next();
+                              ddTr.put(id, td.getJSONObject(id).optString("name"));
+                          }
+                      } catch (Exception ignored) {
+                      }
+                      ddHazir = true;
+                  } catch (Exception e) {
+                      ddSonHata = System.currentTimeMillis();
+                      throw e;
+                  }
+              }
+
+              private String ddBul(String ad) {
+                  String k = norm(ad.replaceAll("\\(.*?\\)", ""));
+                  if (k.length() < 3) return null;
+                  String id = ddIsim.get(k);
+                  if (id != null) return id;
+                  String enKey = null;
+                  int en = 100;
+                  for (String key : ddIsim.keySet()) {
+                      int d = uzaklik(k, key);
+                      if (d < en) {
+                          en = d;
+                          enKey = key;
                       }
                   }
-                  return true;
+                  if (enKey != null && en <= Math.max(2, k.length() / 6)) return ddIsim.get(enKey);
+                  return null;
+              }
+
+              private void ikonYukle(final String itemAdi, final ImageView iv, final TextView baslikV,
+                                     final TextView enV, final String onEk) {
+                  new Thread(() -> {
+                      try {
+                          ddYukle();
+                          final String id = ddBul(itemAdi);
+                          if (id == null) return;
+                          final String enAd = ddEn.get(id);
+                          final String trAd = ddTr.get(id);
+                          h.post(() -> {
+                              if (trAd != null && !trAd.isEmpty() && enAd != null
+                                      && !trAd.equalsIgnoreCase(enAd)) {
+                                  baslikV.setText(onEk + trAd);
+                                  enV.setText(enAd);
+                                  enV.setVisibility(View.VISIBLE);
+                              } else if (enAd != null) {
+                                  baslikV.setText(onEk + enAd);
+                              }
+                          });
+                          Bitmap b = ikonOnbellek.get(id);
+                          if (b == null) {
+                              HttpURLConnection c = (HttpURLConnection) new URL(
+                                      DD + "/cdn/" + ddSurum + "/img/item/" + id + ".png").openConnection();
+                              c.setConnectTimeout(10000);
+                              c.setReadTimeout(20000);
+                              InputStream is = c.getInputStream();
+                              try {
+                                  b = BitmapFactory.decodeStream(is);
+                              } finally {
+                                  is.close();
+                                  c.disconnect();
+                              }
+                              if (b != null) ikonOnbellek.put(id, b);
+                          }
+                          final Bitmap son = b;
+                          if (son != null) h.post(() -> iv.setImageBitmap(son));
+                      } catch (Exception ignored) {
+                      }
+                  }).start();
+              }
+
+              // ------------------------------------------------- yapay zekasız yerel öneri
+
+              private String anahtarBul(String ad) {
+                  if (tablo.isEmpty()) {
+                      for (String s : TABLO.split(",")) {
+                          String[] x = s.split(":");
+                          if (x.length == 3) tablo.put(x[0], new String[]{x[1], x[2]});
+                      }
+                  }
+                  String k = norm(ad);
+                  if (k.isEmpty()) return null;
+                  if (tablo.containsKey(k)) return k;
+                  String enKey = null;
+                  int en = 100;
+                  for (String key : tablo.keySet()) {
+                      int d = uzaklik(k, key);
+                      if (d < en && d <= Math.max(1, key.length() / 5)) {
+                          en = d;
+                          enKey = key;
+                      }
+                  }
+                  return enKey;
+              }
+
+              private void oncele(List<String> l, String x, int idx) {
+                  l.remove(x);
+                  l.add(Math.min(idx, l.size()), x);
+              }
+
+              private String nedenYaz(String it, double ap, double ad, int tank, int iyi) {
+                  String t = "Genel olarak güçlü seçim";
+                  for (String[] e : NEDEN_TABLO) {
+                      if (e[0].equals(it)) {
+                          t = e[1];
+                          break;
+                      }
+                  }
+                  String k = "," + it + ",";
+                  if (GRUP_BUYU.contains(k)) t += " · rakipte " + Math.round(ap) + " büyü hasarlı";
+                  if (GRUP_ZIRH.contains(k)) t += " · rakipte " + Math.round(ad) + " fiziksel hasarlı";
+                  if (GRUP_TANK.contains(k) && tank > 0) t += " · rakipte " + tank + " tank";
+                  if (GRUP_IYILESME.contains(k) && iyi > 0) t += " · iyileşme azaltır";
+                  return t;
+              }
+
+              private Oneri yedekOneri(String benim, String[] rakip) {
+                  String bk = anahtarBul(benim);
+                  String[] bi = bk == null ? null : tablo.get(bk);
+                  String dmg = bi == null ? "P" : bi[0];
+                  String cls = bi == null ? "F" : bi[1];
+
+                  double ap = 0, ad = 0;
+                  int tank = 0, suik = 0, iyi = 0;
+                  for (String r : rakip) {
+                      String rk = anahtarBul(r);
+                      String[] b = rk == null ? null : tablo.get(rk);
+                      if (b == null) {
+                          ap += 0.5;
+                          ad += 0.5;
+                      } else {
+                          if (b[0].equals("M")) {
+                              ap += 1;
+                          } else if (b[0].equals("P")) {
+                              ad += 1;
+                          } else {
+                              ap += 0.5;
+                              ad += 0.5;
+                          }
+                          if (b[1].equals("T")) tank++;
+                          if (b[1].equals("A")) suik++;
+                      }
+                      if (rk != null && IYILESTIREN.contains("," + rk + ",")) iyi++;
+                  }
+
+                  boolean apAgir = ap >= ad;
+                  List<String> cek = new ArrayList<>();
+                  String bot;
+                  if (cls.equals("T")) {
+                      bot = apAgir ? "Mercury's Treads" : "Plated Steelcaps";
+                      if (apAgir) {
+                          Collections.addAll(cek, "Sunfire Aegis", "Spirit Visage", "Force of Nature",
+                                  "Abyssal Mask", "Banshee's Veil", "Warmog's Armor");
+                      } else {
+                          Collections.addAll(cek, "Sunfire Aegis", "Frozen Heart", "Thornmail",
+                                  "Randuin's Omen", "Gargoyle Stoneplate", "Warmog's Armor");
+                      }
+                      if (iyi > 0) oncele(cek, "Thornmail", 2);
+                  } else if (cls.equals("S")) {
+                      bot = "Ionian Boots of Lucidity";
+                      Collections.addAll(cek, "Shurelya's Battlesong", "Redemption", "Ardent Censer",
+                              "Locket of the Iron Solari", "Mikael's Blessing", "Knight's Vow");
+                  } else if (dmg.equals("M")) {
+                      bot = "Sorcerer's Shoes";
+                      Collections.addAll(cek, "Luden's Tempest", "Rabadon's Deathcap", "Zhonya's Hourglass",
+                              "Void Staff", "Morellonomicon", "Banshee's Veil");
+                      if (suik > 0 || ad >= 3) oncele(cek, "Zhonya's Hourglass", 1);
+                      if (tank >= 2) oncele(cek, "Void Staff", 2);
+                      if (iyi > 0) oncele(cek, "Morellonomicon", 2);
+                      if (ap >= 3) oncele(cek, "Banshee's Veil", 3);
+                  } else if (cls.equals("C")) {
+                      bot = "Berserker's Greaves";
+                      Collections.addAll(cek, "Infinity Edge", "Phantom Dancer", "Bloodthirster",
+                              "Runaan's Hurricane", "Lord Dominik's Regards", "Guardian Angel");
+                      if (tank >= 2) oncele(cek, "Lord Dominik's Regards", 1);
+                      if (iyi > 0) oncele(cek, "Mortal Reminder", 2);
+                      if (suik >= 2) oncele(cek, "Guardian Angel", 3);
+                  } else if (cls.equals("A")) {
+                      bot = ad >= 3 ? "Plated Steelcaps" : (ap >= 3 ? "Mercury's Treads" : "Boots of Swiftness");
+                      Collections.addAll(cek, "Duskblade of Draktharr", "Youmuu's Ghostblade",
+                              "Serylda's Grudge", "Edge of Night", "Guardian Angel", "Death's Dance");
+                      if (tank >= 2) oncele(cek, "Black Cleaver", 2);
+                  } else {
+                      bot = ad >= 3 ? "Plated Steelcaps" : (ap >= 3 ? "Mercury's Treads" : "Ionian Boots of Lucidity");
+                      Collections.addAll(cek, "Trinity Force", "Sterak's Gage", "Black Cleaver",
+                              "Death's Dance", apAgir ? "Maw of Malmortius" : "Randuin's Omen", "Guardian Angel");
+                  }
+
+                  Oneri o = new Oneri();
+                  o.baslik = "YEREL ÖNERİ (AI'SIZ)";
+                  o.build.add(new String[]{bot, "", nedenYaz(bot, ap, ad, tank, iyi)});
+                  for (int i = 0; i < 5 && i < cek.size(); i++) {
+                      String it = cek.get(i);
+                      o.build.add(new String[]{it, "", nedenYaz(it, ap, ad, tank, iyi)});
+                  }
+                  for (int i = 5; i < cek.size() && i < 7; i++) {
+                      String it = cek.get(i);
+                      o.alt.add(new String[]{it, "", nedenYaz(it, ap, ad, tank, iyi)});
+                  }
+                  o.ipucu.add("Rakip hasarı tahminen " + Math.round(ap) + " büyü / " + Math.round(ad)
+                          + " fiziksel kahraman.");
+                  if (suik > 0) o.ipucu.add("Rakipte " + suik + " suikastçı var, tek başına dolaşma.");
+                  if (iyi > 0) o.ipucu.add("İyileşen rakip var, iyileşme azaltan eşya önemli.");
+                  if (bk == null) o.ipucu.add("Kahramanın tabloda yok, genel dövüşçü build'i gösterildi.");
+                  o.ipucu.add("Bu öneri genel kurallara dayanır, kahramana özel değildir.");
+                  return o;
               }
 
               @Override
               public void onDestroy() {
-                  if (rec != null) {
-                      rec.close();
-                      rec = null;
+                  h.removeCallbacks(guvenlik);
+                  try {
+                      if (panel != null) wm.removeView(panel);
+                  } catch (Exception ignored) {
                   }
-                  if (vd != null) {
-                      vd.release();
-                      vd = null;
+                  panel = null;
+                  try {
+                      if (bubble != null) wm.removeView(bubble);
+                  } catch (Exception ignored) {
                   }
-                  if (reader != null) {
-                      reader.close();
-                      reader = null;
+                  bubble = null;
+                  try {
+                      if (rec != null) rec.close();
+                  } catch (Exception ignored) {
                   }
-                  if (proj != null) {
-                      MediaProjection p = proj;
-                      proj = null;
-                      p.stop();
+                  rec = null;
+                  try {
+                      if (vd != null) vd.release();
+                  } catch (Exception ignored) {
                   }
-                  if (bubble != null) {
-                      wm.removeView(bubble);
-                      bubble = null;
+                  vd = null;
+                  try {
+                      if (reader != null) reader.close();
+                  } catch (Exception ignored) {
                   }
-                  if (panel != null) {
-                      wm.removeView(panel);
-                      panel = null;
+                  reader = null;
+                  try {
+                      if (proj != null) {
+                          MediaProjection p = proj;
+                          proj = null;
+                          p.stop();
+                      }
+                  } catch (Exception ignored) {
                   }
                   super.onDestroy();
               }
           }
+          EOF
+
+          cat > app/src/main/java/com/wrbalon/BalonTile.java <<'EOF'
+          package com.wrbalon;
+
+          import android.app.PendingIntent;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.service.quicksettings.Tile;
+          import android.service.quicksettings.TileService;
+
+          public class BalonTile extends TileService {
+              @Override
+              public void onStartListening() {
+                  Tile t = getQsTile();
+                  if (t != null) {
+                      t.setState(Tile.STATE_INACTIVE);
+                      t.updateTile();
+                  }
+              }
+
+              @Override
+              public void onClick() {
+                  Intent i = new Intent(this, MainActivity.class);
+                  i.putExtra("otomatik", true);
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  if (Build.VERSION.SDK_INT >= 34) {
+                      PendingIntent pi = PendingIntent.getActivity(this, 0, i,
+                              PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                      startActivityAndCollapse(pi);
+                  } else {
+                      startActivityAndCollapse(i);
+                  }
+              }
+          }
+          EOF
+
+          cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#1565C0"
+                  android:pathData="M54,54m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0" />
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M54,22l8,24l24,8l-24,8l-8,24l-8,-24l-24,-8l24,-8z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_tile.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFFFF"
+                  android:pathData="M12,2l2.2,7.8L22,12l-7.8,2.2L12,22l-2.2,-7.8L2,12l7.8,-2.2z" />
+          </vector>
           EOF
 
           base64 -d > app/debug.keystore <<'EOF'
