@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 7
-                  versionName '1.4.1'
+                  versionCode 8
+                  versionName '1.4.2'
               }
               signingConfigs {
                   debug {
@@ -719,13 +719,20 @@ jobs:
                       try {
                           cevap = temizle(gemini(anahtar, istem));
                       } catch (HttpHata e) {
-                          String ayrinti = e.getMessage() == null ? "" : kisa(e.getMessage());
-                          if (ayrinti.length() > 250) ayrinti = ayrinti.substring(0, 250);
-                          cevap = "Gemini hatası (" + e.kod + "): " + ayrinti;
+                          if (e.kod == 0) {
+                              cevap = "Gemini zamanında yanıt vermedi (yoğunluk olabilir). "
+                                      + "Birkaç saniye sonra tekrar dene.";
+                          } else {
+                              String ayrinti = e.getMessage() == null ? "" : kisa(e.getMessage());
+                              if (ayrinti.length() > 250) ayrinti = ayrinti.substring(0, 250);
+                              cevap = "Gemini hatası (" + e.kod + "): " + ayrinti;
+                          }
                       } catch (Exception e) {
                           cevap = "Gemini hatası: " + e;
                       }
-                      final String son = ozet + "\n\n" + cevap;
+                      String alt = (sonModel != null && !cevap.startsWith("Gemini"))
+                              ? "\n\n(model: " + sonModel + ")" : "";
+                      final String son = ozet + "\n\n" + cevap + alt;
                       h.post(() -> bitir(son));
                   }).start();
               }
@@ -753,25 +760,36 @@ jobs:
                           }
                           if (e.kod == 404 || e.kod == 403 || e.kod == 429) return null;
                           throw e;
+                      } catch (java.net.SocketTimeoutException e) {
+                          sonHata = new HttpHata(0, "Zaman aşımı: " + model);
+                          return null;
                       }
                   }
                   return null;
               }
 
+              private String sonModel;
+
               private String gemini(String anahtar, String istem) throws Exception {
                   sonHata = null;
+                  sonModel = null;
+                  final long bitis = System.currentTimeMillis() + 85000;
                   SharedPreferences ayar = getSharedPreferences("ayar", MODE_PRIVATE);
                   String kayitli = ayar.getString("model", null);
                   if (kayitli != null) {
                       String c = dene(anahtar, kayitli, istem);
-                      if (c != null) return c;
+                      if (c != null) {
+                          sonModel = kayitli;
+                          return c;
+                      }
                   }
                   int sayac = 0;
                   for (String m : modelListesi(anahtar)) {
                       if (m.equals(kayitli)) continue;
-                      if (sayac++ >= 3) break;
+                      if (sayac++ >= 3 || System.currentTimeMillis() > bitis) break;
                       String c = dene(anahtar, m, istem);
                       if (c != null) {
+                          sonModel = m;
                           ayar.edit().putString("model", m).apply();
                           return c;
                       }
@@ -847,7 +865,7 @@ jobs:
                   HttpURLConnection c = (HttpURLConnection) new URL(adres).openConnection();
                   c.setRequestMethod(yontem);
                   c.setConnectTimeout(10000);
-                  c.setReadTimeout(45000);
+                  c.setReadTimeout(30000);
                   c.setRequestProperty("x-goog-api-key", anahtar);
                   if (govde != null) {
                       c.setDoOutput(true);
