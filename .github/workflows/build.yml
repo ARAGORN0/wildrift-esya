@@ -68,8 +68,16 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 2
+                  versionName '1.1'
+              }
+              signingConfigs {
+                  debug {
+                      storeFile file('debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
@@ -83,7 +91,7 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <application
                   android:label="WR Balon"
@@ -97,11 +105,7 @@ jobs:
                   <service
                       android:name=".BalonService"
                       android:exported="false"
-                      android:foregroundServiceType="specialUse">
-                      <property
-                          android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                          android:value="overlay" />
-                  </service>
+                      android:foregroundServiceType="mediaProjection" />
               </application>
           </manifest>
           EOF
@@ -112,6 +116,8 @@ jobs:
           import android.Manifest;
           import android.app.Activity;
           import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.media.projection.MediaProjectionManager;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
@@ -122,15 +128,24 @@ jobs:
           import android.widget.Toast;
 
           public class MainActivity extends Activity {
+              private static final int ISTEK = 100;
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  if (Build.VERSION.SDK_INT >= 33
+                          && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                          != PackageManager.PERMISSION_GRANTED) {
+                      requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+                  }
+
                   LinearLayout l = new LinearLayout(this);
                   l.setOrientation(LinearLayout.VERTICAL);
                   l.setPadding(48, 120, 48, 48);
 
                   TextView t = new TextView(this);
-                  t.setText("WR Balon\n\nÖnce izni ver, sonra balonu başlat.");
+                  t.setText("WR Balon\n\nÖnce izni ver, sonra balonu başlat. "
+                          + "Ekran paylaşımı sorulunca \"Tüm ekran\" seçeneğini seç.");
                   t.setTextSize(18);
                   l.addView(t);
 
@@ -148,10 +163,9 @@ jobs:
                           Toast.makeText(this, "Önce 1. butondan izin ver", Toast.LENGTH_LONG).show();
                           return;
                       }
-                      if (Build.VERSION.SDK_INT >= 33) {
-                          requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
-                      }
-                      startForegroundService(new Intent(this, BalonService.class));
+                      MediaProjectionManager m =
+                              (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                      startActivityForResult(m.createScreenCaptureIntent(), ISTEK);
                   });
                   l.addView(basla);
 
@@ -161,6 +175,20 @@ jobs:
                   l.addView(dur);
 
                   setContentView(l);
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode != ISTEK) return;
+                  if (resultCode == RESULT_OK && data != null) {
+                      Intent i = new Intent(this, BalonService.class);
+                      i.putExtra("code", resultCode);
+                      i.putExtra("data", data);
+                      startForegroundService(i);
+                  } else {
+                      Toast.makeText(this, "Ekran yakalama izni verilmedi", Toast.LENGTH_LONG).show();
+                  }
               }
           }
           EOF
@@ -172,13 +200,28 @@ jobs:
           import android.app.NotificationChannel;
           import android.app.NotificationManager;
           import android.app.Service;
+          import android.content.ContentValues;
           import android.content.Intent;
           import android.content.pm.ServiceInfo;
+          import android.graphics.Bitmap;
           import android.graphics.Color;
           import android.graphics.PixelFormat;
           import android.graphics.drawable.GradientDrawable;
+          import android.hardware.display.DisplayManager;
+          import android.hardware.display.VirtualDisplay;
+          import android.media.Image;
+          import android.media.ImageReader;
+          import android.media.projection.MediaProjection;
+          import android.media.projection.MediaProjectionManager;
+          import android.net.Uri;
           import android.os.Build;
+          import android.os.Environment;
+          import android.os.Handler;
           import android.os.IBinder;
+          import android.os.Looper;
+          import android.provider.MediaStore;
+          import android.util.DisplayMetrics;
+          import android.view.Display;
           import android.view.Gravity;
           import android.view.MotionEvent;
           import android.view.View;
@@ -187,11 +230,24 @@ jobs:
           import android.widget.LinearLayout;
           import android.widget.TextView;
 
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+          import java.nio.ByteBuffer;
+
           public class BalonService extends Service {
               private WindowManager wm;
               private TextView bubble;
+              private TextView durum;
               private LinearLayout panel;
               private WindowManager.LayoutParams bp, pp;
+              private final Handler h = new Handler(Looper.getMainLooper());
+
+              private MediaProjection proj;
+              private VirtualDisplay vd;
+              private ImageReader reader;
+              private int rw, rh, rdpi;
+              private boolean mesgul = false;
 
               @Override
               public IBinder onBind(Intent intent) {
@@ -200,6 +256,45 @@ jobs:
 
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
+                  bildirimVeForeground();
+                  if (intent == null || !intent.hasExtra("code")) {
+                      stopSelf();
+                      return START_NOT_STICKY;
+                  }
+                  if (proj != null) return START_NOT_STICKY;
+
+                  try {
+                      int code = intent.getIntExtra("code", 0);
+                      Intent data = intent.getParcelableExtra("data");
+                      MediaProjectionManager mpm =
+                              (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                      proj = mpm.getMediaProjection(code, data);
+                      proj.registerCallback(new MediaProjection.Callback() {
+                          @Override
+                          public void onStop() {
+                              h.post(() -> stopSelf());
+                          }
+                      }, h);
+                      DisplayMetrics dm = olcu();
+                      rw = dm.widthPixels;
+                      rh = dm.heightPixels;
+                      rdpi = dm.densityDpi;
+                      reader = ImageReader.newInstance(rw, rh, PixelFormat.RGBA_8888, 2);
+                      vd = proj.createVirtualDisplay("wr", rw, rh, rdpi,
+                              DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                              reader.getSurface(), null, h);
+                  } catch (Exception e) {
+                      proj = null;
+                  }
+
+                  if (bubble == null) kur();
+                  if (proj == null) {
+                      durum.setText("Ekran yakalama başlatılamadı. Uygulamadan balonu yeniden başlat.");
+                  }
+                  return START_NOT_STICKY;
+              }
+
+              private void bildirimVeForeground() {
                   NotificationChannel ch = new NotificationChannel(
                           "balon", "Balon", NotificationManager.IMPORTANCE_LOW);
                   getSystemService(NotificationManager.class).createNotificationChannel(ch);
@@ -207,13 +302,18 @@ jobs:
                           .setContentTitle("WR Balon çalışıyor")
                           .setSmallIcon(android.R.drawable.ic_dialog_info)
                           .build();
-                  if (Build.VERSION.SDK_INT >= 34) {
-                      startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                  if (Build.VERSION.SDK_INT >= 29) {
+                      startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
                   } else {
                       startForeground(1, n);
                   }
-                  if (bubble == null) kur();
-                  return START_STICKY;
+              }
+
+              private DisplayMetrics olcu() {
+                  DisplayMetrics dm = new DisplayMetrics();
+                  DisplayManager dmgr = (DisplayManager) getSystemService(DISPLAY_SERVICE);
+                  dmgr.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(dm);
+                  return dm;
               }
 
               private void kur() {
@@ -277,11 +377,17 @@ jobs:
                   pg.setCornerRadius(32);
                   panel.setBackground(pg);
 
-                  TextView metin = new TextView(this);
-                  metin.setText("Balon çalışıyor!\nSonraki adım: ekranı okuyup eşya önerisi.");
-                  metin.setTextColor(Color.WHITE);
-                  metin.setTextSize(14);
-                  panel.addView(metin);
+                  durum = new TextView(this);
+                  durum.setText("Hazır. Skor tablosunu aç, sonra \"Ekranı yakala\"ya bas.");
+                  durum.setTextColor(Color.WHITE);
+                  durum.setTextSize(14);
+                  durum.setMaxWidth(700);
+                  panel.addView(durum);
+
+                  Button yakala = new Button(this);
+                  yakala.setText("Ekranı yakala");
+                  yakala.setOnClickListener(v -> yakala());
+                  panel.addView(yakala);
 
                   Button kapat = new Button(this);
                   kapat.setText("Balonu kapat");
@@ -308,8 +414,146 @@ jobs:
                   }
               }
 
+              private void yakala() {
+                  if (mesgul) return;
+                  if (proj == null || reader == null) {
+                      durum.setText("Ekran izni yok. Uygulamadan balonu yeniden başlat.");
+                      return;
+                  }
+                  mesgul = true;
+                  panel.setVisibility(View.GONE);
+                  bubble.setVisibility(View.INVISIBLE);
+                  h.postDelayed(() -> {
+                      try {
+                          DisplayMetrics dm = olcu();
+                          if (dm.widthPixels != rw || dm.heightPixels != rh) boyutDegis(dm);
+                          bekleVeAl(0);
+                      } catch (Exception e) {
+                          bitir("Hata: " + e);
+                      }
+                  }, 400);
+              }
+
+              private void boyutDegis(DisplayMetrics dm) {
+                  ImageReader eski = reader;
+                  rw = dm.widthPixels;
+                  rh = dm.heightPixels;
+                  rdpi = dm.densityDpi;
+                  reader = ImageReader.newInstance(rw, rh, PixelFormat.RGBA_8888, 2);
+                  vd.resize(rw, rh, rdpi);
+                  vd.setSurface(reader.getSurface());
+                  if (eski != null) eski.close();
+              }
+
+              private void bekleVeAl(int deneme) {
+                  Image img = null;
+                  try {
+                      img = reader.acquireLatestImage();
+                  } catch (Exception e) {
+                      img = null;
+                  }
+                  if (img == null) {
+                      if (deneme < 10) {
+                          h.postDelayed(() -> bekleVeAl(deneme + 1), 250);
+                      } else {
+                          bitir("Kare alınamadı.");
+                      }
+                      return;
+                  }
+
+                  final Bitmap bmp;
+                  try {
+                      Image.Plane p = img.getPlanes()[0];
+                      ByteBuffer buf = p.getBuffer();
+                      int ps = p.getPixelStride();
+                      int rs = p.getRowStride();
+                      int w = img.getWidth();
+                      int hh = img.getHeight();
+                      int pad = rs - ps * w;
+                      Bitmap tmp = Bitmap.createBitmap(w + pad / ps, hh, Bitmap.Config.ARGB_8888);
+                      tmp.copyPixelsFromBuffer(buf);
+                      Bitmap kes = Bitmap.createBitmap(tmp, 0, 0, w, hh);
+                      if (kes != tmp) tmp.recycle();
+                      bmp = kes;
+                  } catch (Exception e) {
+                      bitir("Görüntü işlenemedi: " + e);
+                      return;
+                  } finally {
+                      img.close();
+                  }
+
+                  final boolean siyah = siyahMi(bmp);
+                  new Thread(() -> {
+                      String sonuc;
+                      try {
+                          String yol = kaydet(bmp);
+                          sonuc = "Kaydedildi (" + bmp.getWidth() + "x" + bmp.getHeight() + "):\n" + yol;
+                          if (siyah) {
+                              sonuc += "\nUYARI: Görüntü tamamen siyah. Oyun yakalamayı engelliyor olabilir.";
+                          }
+                      } catch (Exception e) {
+                          sonuc = "Kaydedilemedi: " + e;
+                      }
+                      final String s = sonuc;
+                      h.post(() -> bitir(s));
+                  }).start();
+              }
+
+              private boolean siyahMi(Bitmap b) {
+                  for (int i = 1; i < 20; i++) {
+                      for (int j = 1; j < 10; j++) {
+                          int c = b.getPixel(b.getWidth() * i / 20, b.getHeight() * j / 10);
+                          if (Color.red(c) + Color.green(c) + Color.blue(c) > 30) return false;
+                      }
+                  }
+                  return true;
+              }
+
+              private String kaydet(Bitmap b) throws Exception {
+                  String ad = "wr_" + System.currentTimeMillis() + ".png";
+                  if (Build.VERSION.SDK_INT >= 29) {
+                      ContentValues cv = new ContentValues();
+                      cv.put(MediaStore.Images.Media.DISPLAY_NAME, ad);
+                      cv.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                      cv.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/WRBalon");
+                      Uri uri = getContentResolver().insert(
+                              MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                      OutputStream os = getContentResolver().openOutputStream(uri);
+                      b.compress(Bitmap.CompressFormat.PNG, 100, os);
+                      os.close();
+                      return "Pictures/WRBalon/" + ad;
+                  } else {
+                      File dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+                      File f = new File(dir, ad);
+                      FileOutputStream os = new FileOutputStream(f);
+                      b.compress(Bitmap.CompressFormat.PNG, 100, os);
+                      os.close();
+                      return f.getAbsolutePath();
+                  }
+              }
+
+              private void bitir(String mesaj) {
+                  mesgul = false;
+                  if (durum != null) durum.setText(mesaj);
+                  if (bubble != null) bubble.setVisibility(View.VISIBLE);
+                  if (panel != null) panel.setVisibility(View.VISIBLE);
+              }
+
               @Override
               public void onDestroy() {
+                  if (vd != null) {
+                      vd.release();
+                      vd = null;
+                  }
+                  if (reader != null) {
+                      reader.close();
+                      reader = null;
+                  }
+                  if (proj != null) {
+                      MediaProjection p = proj;
+                      proj = null;
+                      p.stop();
+                  }
                   if (bubble != null) {
                       wm.removeView(bubble);
                       bubble = null;
@@ -321,6 +565,56 @@ jobs:
                   super.onDestroy();
               }
           }
+          EOF
+
+          base64 -d > app/debug.keystore <<'EOF'
+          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
           EOF
 
       - name: APK derle
