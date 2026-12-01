@@ -68,8 +68,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 2
-                  versionName '1.1'
+                  versionCode 3
+                  versionName '1.2'
               }
               signingConfigs {
                   debug {
@@ -224,6 +224,7 @@ jobs:
           import android.view.Display;
           import android.view.Gravity;
           import android.view.MotionEvent;
+          import android.view.Surface;
           import android.view.View;
           import android.view.WindowManager;
           import android.widget.Button;
@@ -282,7 +283,7 @@ jobs:
                       reader = ImageReader.newInstance(rw, rh, PixelFormat.RGBA_8888, 2);
                       vd = proj.createVirtualDisplay("wr", rw, rh, rdpi,
                               DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                              reader.getSurface(), null, h);
+                              (Surface) null, null, h);
                   } catch (Exception e) {
                       proj = null;
                   }
@@ -426,12 +427,17 @@ jobs:
                   h.postDelayed(() -> {
                       try {
                           DisplayMetrics dm = olcu();
-                          if (dm.widthPixels != rw || dm.heightPixels != rh) boyutDegis(dm);
+                          if (dm.widthPixels != rw || dm.heightPixels != rh) {
+                              boyutDegis(dm);
+                          } else {
+                              vd.setSurface(reader.getSurface());
+                          }
                           bekleVeAl(0);
                       } catch (Exception e) {
+                          duraklat();
                           bitir("Hata: " + e);
                       }
-                  }, 400);
+                  }, 300);
               }
 
               private void boyutDegis(DisplayMetrics dm) {
@@ -445,6 +451,13 @@ jobs:
                   if (eski != null) eski.close();
               }
 
+              private void duraklat() {
+                  try {
+                      if (vd != null) vd.setSurface(null);
+                  } catch (Exception ignored) {
+                  }
+              }
+
               private void bekleVeAl(int deneme) {
                   Image img = null;
                   try {
@@ -453,13 +466,15 @@ jobs:
                       img = null;
                   }
                   if (img == null) {
-                      if (deneme < 10) {
+                      if (deneme < 16) {
                           h.postDelayed(() -> bekleVeAl(deneme + 1), 250);
                       } else {
+                          duraklat();
                           bitir("Kare alınamadı.");
                       }
                       return;
                   }
+                  duraklat();
 
                   final Bitmap bmp;
                   try {
@@ -510,23 +525,23 @@ jobs:
               }
 
               private String kaydet(Bitmap b) throws Exception {
-                  String ad = "wr_" + System.currentTimeMillis() + ".png";
+                  String ad = "wr_" + System.currentTimeMillis() + ".jpg";
                   if (Build.VERSION.SDK_INT >= 29) {
                       ContentValues cv = new ContentValues();
                       cv.put(MediaStore.Images.Media.DISPLAY_NAME, ad);
-                      cv.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                      cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
                       cv.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/WRBalon");
                       Uri uri = getContentResolver().insert(
                               MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
                       OutputStream os = getContentResolver().openOutputStream(uri);
-                      b.compress(Bitmap.CompressFormat.PNG, 100, os);
+                      b.compress(Bitmap.CompressFormat.JPEG, 95, os);
                       os.close();
                       return "Pictures/WRBalon/" + ad;
                   } else {
                       File dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
                       File f = new File(dir, ad);
                       FileOutputStream os = new FileOutputStream(f);
-                      b.compress(Bitmap.CompressFormat.PNG, 100, os);
+                      b.compress(Bitmap.CompressFormat.JPEG, 95, os);
                       os.close();
                       return f.getAbsolutePath();
                   }
