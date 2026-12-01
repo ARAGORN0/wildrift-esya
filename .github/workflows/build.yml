@@ -55,6 +55,7 @@ jobs:
           cat > gradle.properties <<'EOF'
           org.gradle.jvmargs=-Xmx3g
           android.nonTransitiveRClass=true
+          android.useAndroidX=true
           EOF
 
           cat > app/build.gradle <<'EOF'
@@ -68,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 3
-                  versionName '1.2'
+                  versionCode 4
+                  versionName '1.3'
               }
               signingConfigs {
                   debug {
@@ -83,6 +84,9 @@ jobs:
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }
+          }
+          dependencies {
+              implementation 'com.google.mlkit:text-recognition:16.0.1'
           }
           EOF
 
@@ -204,7 +208,12 @@ jobs:
           import android.content.Intent;
           import android.content.pm.ServiceInfo;
           import android.graphics.Bitmap;
+          import android.graphics.Canvas;
           import android.graphics.Color;
+          import android.graphics.ColorMatrix;
+          import android.graphics.ColorMatrixColorFilter;
+          import android.graphics.Paint;
+          import android.graphics.Rect;
           import android.graphics.PixelFormat;
           import android.graphics.drawable.GradientDrawable;
           import android.hardware.display.DisplayManager;
@@ -231,6 +240,11 @@ jobs:
           import android.widget.LinearLayout;
           import android.widget.TextView;
 
+          import com.google.mlkit.vision.common.InputImage;
+          import com.google.mlkit.vision.text.TextRecognition;
+          import com.google.mlkit.vision.text.TextRecognizer;
+          import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+
           import java.io.File;
           import java.io.FileOutputStream;
           import java.io.OutputStream;
@@ -249,6 +263,7 @@ jobs:
               private ImageReader reader;
               private int rw, rh, rdpi;
               private boolean mesgul = false;
+              private TextRecognizer rec;
 
               @Override
               public IBinder onBind(Intent intent) {
@@ -497,20 +512,130 @@ jobs:
                       img.close();
                   }
 
-                  final boolean siyah = siyahMi(bmp);
-                  new Thread(() -> {
-                      String sonuc;
-                      try {
-                          String yol = kaydet(bmp);
-                          sonuc = "Kaydedildi (" + bmp.getWidth() + "x" + bmp.getHeight() + "):\n" + yol;
-                          if (siyah) {
-                              sonuc += "\nUYARI: Görüntü tamamen siyah. Oyun yakalamayı engelliyor olabilir.";
-                          }
-                      } catch (Exception e) {
-                          sonuc = "Kaydedilemedi: " + e;
+                  if (siyahMi(bmp)) {
+                      bitir("Görüntü tamamen siyah geldi. Oyun ekran yakalamayı engelliyor olabilir.");
+                      return;
+                  }
+                  analiz(bmp);
+              }
+
+              private Bitmap kes(Bitmap b, float x0, float y0, float x1, float y1, float sx, float sy) {
+                  int x = Math.max(0, (int) (x0 * sx));
+                  int y = Math.max(0, (int) (y0 * sy));
+                  int w = (int) ((x1 - x0) * sx);
+                  int hh = (int) ((y1 - y0) * sy);
+                  if (x + w > b.getWidth()) w = b.getWidth() - x;
+                  if (y + hh > b.getHeight()) hh = b.getHeight() - y;
+                  if (w < 1) w = 1;
+                  if (hh < 1) hh = 1;
+                  return Bitmap.createBitmap(b, x, y, w, hh);
+              }
+
+              private Bitmap onIsle(Bitmap b) {
+                  Bitmap o = Bitmap.createBitmap(b.getWidth() * 3 + 24, b.getHeight() * 3 + 24,
+                          Bitmap.Config.ARGB_8888);
+                  Canvas c = new Canvas(o);
+                  c.drawColor(Color.BLACK);
+                  Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+                  p.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(new float[]{
+                          3, 0, 0, 0, -100,
+                          0, 3, 0, 0, -100,
+                          0, 0, 3, 0, -100,
+                          0, 0, 0, 1, 0})));
+                  c.drawBitmap(b, null, new Rect(12, 12, 12 + b.getWidth() * 3, 12 + b.getHeight() * 3), p);
+                  return o;
+              }
+
+              private void analiz(final Bitmap bmp) {
+                  try {
+                      if (bmp.getWidth() < bmp.getHeight()) {
+                          bitir("Ekran dikey görünüyor. Oyunda skor tablosu açıkken yakala.");
+                          return;
                       }
-                      final String s = sonuc;
-                      h.post(() -> bitir(s));
+                      final float sx = bmp.getWidth() / 2400f;
+                      final float sy = bmp.getHeight() / 1080f;
+                      final Bitmap sayfa = Bitmap.createBitmap(900, 1000, Bitmap.Config.ARGB_8888);
+                      Canvas cv = new Canvas(sayfa);
+                      cv.drawColor(Color.BLACK);
+                      Paint pt = new Paint(Paint.FILTER_BITMAP_FLAG);
+                      final Bitmap[] adlar = new Bitmap[10];
+                      int[] mavi = new int[5];
+
+                      for (int i = 0; i < 5; i++) {
+                          float cy = 298f + 147f * i;
+                          int renk = bmp.getPixel((int) (860 * sx), (int) (cy * sy));
+                          mavi[i] = Color.blue(renk) - Color.red(renk);
+                          for (int takim = 0; takim < 2; takim++) {
+                              int k = takim * 5 + i;
+                              float nx0 = takim == 0 ? 445f : 1350f;
+                              float nx1 = takim == 0 ? 650f : 1620f;
+                              adlar[k] = kes(bmp, nx0, cy - 12f, nx1, cy + 16f, sx, sy);
+                              int gh = Math.max(1, adlar[k].getHeight() * 280 / adlar[k].getWidth());
+                              cv.drawBitmap(adlar[k], null,
+                                      new Rect(0, k * 100 + 10, 280, k * 100 + 10 + gh), pt);
+                              float ix0 = takim == 0 ? 732f : 1638f;
+                              float icy = 326f + 146.5f * i;
+                              for (int s = 0; s < 6; s++) {
+                                  float icx = ix0 + 52f * s;
+                                  Bitmap ic = kes(bmp, icx - 23f, icy - 23f, icx + 23f, icy + 23f, sx, sy);
+                                  cv.drawBitmap(ic, null, new Rect(290 + s * 100, k * 100 + 2,
+                                          290 + s * 100 + 96, k * 100 + 98), pt);
+                              }
+                          }
+                      }
+
+                      int en = 0;
+                      for (int i = 1; i < 5; i++) if (mavi[i] > mavi[en]) en = i;
+                      int ikinci = -1000;
+                      for (int i = 0; i < 5; i++) if (i != en && mavi[i] > ikinci) ikinci = mavi[i];
+                      final int ben = (mavi[en] - ikinci >= 15) ? en : -1;
+
+                      if (rec == null) {
+                          rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+                      }
+                      final String[] ad = new String[10];
+                      final int[] kalan = {10};
+                      for (int k = 0; k < 10; k++) {
+                          final int kk = k;
+                          rec.process(InputImage.fromBitmap(onIsle(adlar[k]), 0))
+                                  .addOnSuccessListener(sonuc -> {
+                                      ad[kk] = sonuc.getText().replace("\n", " ").trim();
+                                  })
+                                  .addOnFailureListener(hata -> {
+                                      ad[kk] = "?";
+                                  })
+                                  .addOnCompleteListener(bitti -> {
+                                      kalan[0]--;
+                                      if (kalan[0] == 0) analizBitti(ad, ben, sayfa);
+                                  });
+                      }
+                  } catch (Exception e) {
+                      bitir("Analiz hatası: " + e);
+                  }
+              }
+
+              private void analizBitti(String[] ad, int ben, final Bitmap sayfa) {
+                  StringBuilder sb = new StringBuilder("Takımın: ");
+                  for (int i = 0; i < 5; i++) {
+                      sb.append(ad[i] == null || ad[i].isEmpty() ? "?" : ad[i]);
+                      if (i == ben) sb.append(" (sen)");
+                      if (i < 4) sb.append(", ");
+                  }
+                  sb.append("\nRakipler: ");
+                  for (int i = 5; i < 10; i++) {
+                      sb.append(ad[i] == null || ad[i].isEmpty() ? "?" : ad[i]);
+                      if (i < 9) sb.append(", ");
+                  }
+                  final String metin = sb.toString();
+                  new Thread(() -> {
+                      String yol;
+                      try {
+                          yol = kaydet(sayfa);
+                      } catch (Exception e) {
+                          yol = "kaydedilemedi";
+                      }
+                      final String y = yol;
+                      h.post(() -> bitir(metin + "\n\nKontrol görseli: " + y));
                   }).start();
               }
 
@@ -525,7 +650,7 @@ jobs:
               }
 
               private String kaydet(Bitmap b) throws Exception {
-                  String ad = "wr_" + System.currentTimeMillis() + ".jpg";
+                  String ad = "wr_kontrol_" + System.currentTimeMillis() + ".jpg";
                   if (Build.VERSION.SDK_INT >= 29) {
                       ContentValues cv = new ContentValues();
                       cv.put(MediaStore.Images.Media.DISPLAY_NAME, ad);
@@ -556,6 +681,10 @@ jobs:
 
               @Override
               public void onDestroy() {
+                  if (rec != null) {
+                      rec.close();
+                      rec = null;
+                  }
                   if (vd != null) {
                       vd.release();
                       vd = null;
