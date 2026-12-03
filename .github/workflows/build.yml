@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 13
-                  versionName '2.0'
+                  versionCode 14
+                  versionName '2.1'
               }
               signingConfigs {
                   debug {
@@ -101,11 +101,12 @@ jobs:
               <application
                   android:icon="@drawable/ic_launcher"
                   android:label="WR Balon"
-                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  android:theme="@android:style/Theme.Material.NoActionBar">
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
-                      android:launchMode="singleTop">
+                      android:launchMode="singleTop"
+                      android:windowSoftInputMode="adjustResize">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -137,84 +138,93 @@ jobs:
           import android.content.Intent;
           import android.content.SharedPreferences;
           import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
           import android.media.projection.MediaProjectionManager;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
           import android.provider.Settings;
-          import android.widget.Button;
+          import android.text.Editable;
+          import android.text.InputType;
+          import android.text.TextWatcher;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.BaseAdapter;
           import android.widget.EditText;
+          import android.widget.FrameLayout;
+          import android.widget.HorizontalScrollView;
+          import android.widget.ImageView;
           import android.widget.LinearLayout;
+          import android.widget.ListView;
+          import android.widget.ScrollView;
           import android.widget.TextView;
           import android.widget.Toast;
 
+          import java.util.ArrayList;
+          import java.util.HashSet;
+          import java.util.List;
+          import java.util.Set;
+
           public class MainActivity extends Activity {
               private static final int ISTEK = 100;
+              private static final int ARKA = 0xFF010A13;
+              private static final int PANEL = 0xFF091428;
+              private static final int PANEL2 = 0xFF0E1E36;
+              private static final int ALTIN = 0xFFC8AA6E;
+              private static final int ALTIN_ACIK = 0xFFF0E6D2;
+              private static final int ALTIN_KOYU = 0xFF785A28;
+              private static final int TEAL = 0xFF0AC8B9;
+              private static final int GRI = 0xFF8FA0B3;
+              private static final int KIRMIZI = 0xFFE74C3C;
+              private static final String[] KATEGORILER = {"Tümü", "Favoriler", "Dövüşçü", "Suikastçı",
+                      "Nişancı", "Büyü", "Savunma", "Destek", "Çizme"};
+
+              private SharedPreferences ayar;
+              private FrameLayout govde;
+              private final TextView[] sekme = new TextView[3];
+              private int secili = 0;
+
+              private List<Katalog.Item> tum = new ArrayList<>();
+              private final List<Katalog.Item> gorunen = new ArrayList<>();
+              private final Set<String> acik = new HashSet<>();
+              private final List<TextView> cipler = new ArrayList<>();
+              private String arama = "";
+              private String kategori = "Tümü";
+              private BaseAdapter adaptor;
+              private TextView sayac;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  ayar = getSharedPreferences("ayar", MODE_PRIVATE);
+                  getWindow().setStatusBarColor(ARKA);
+                  getWindow().setNavigationBarColor(ARKA);
                   if (Build.VERSION.SDK_INT >= 33
                           && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                           != PackageManager.PERMISSION_GRANTED) {
                       requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
                   }
 
-                  LinearLayout l = new LinearLayout(this);
-                  l.setOrientation(LinearLayout.VERTICAL);
-                  l.setPadding(48, 120, 48, 48);
-
-                  TextView t = new TextView(this);
-                  t.setText("WR Balon\n\nGemini anahtarını kaydet, izni ver, balonu başlat. "
-                          + "Ekran paylaşımı sorulunca \"Tüm ekran\" seçeneğini seç.\n\n"
-                          + "İpucu: Hızlı ayarlar panelinde kalem simgesine basıp \"WR Balon\" "
-                          + "kutucuğunu ekle, oyundan çıkmadan oradan başlatabilirsin.");
-                  t.setTextSize(16);
-                  l.addView(t);
-
-                  final SharedPreferences ayar = getSharedPreferences("ayar", MODE_PRIVATE);
-                  final EditText anahtar = new EditText(this);
-                  anahtar.setHint("Gemini API anahtarı (AI Studio'dan)");
-                  anahtar.setSingleLine(true);
-                  anahtar.setText(ayar.getString("gemini_key", ""));
-                  l.addView(anahtar);
-
-                  Button kaydet = new Button(this);
-                  kaydet.setText("Anahtarı kaydet");
-                  kaydet.setOnClickListener(v -> {
-                      ayar.edit().putString("gemini_key", anahtar.getText().toString().trim())
-                              .remove("model").apply();
-                      Toast.makeText(this, "Anahtar kaydedildi", Toast.LENGTH_SHORT).show();
-                  });
-                  l.addView(kaydet);
-
-                  Button izin = new Button(this);
-                  izin.setText("1) Üstte gösterme izni");
-                  izin.setOnClickListener(v -> startActivity(new Intent(
-                          Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                          Uri.parse("package:" + getPackageName()))));
-                  l.addView(izin);
-
-                  Button basla = new Button(this);
-                  basla.setText("2) Balonu başlat");
-                  basla.setOnClickListener(v -> baslat());
-                  l.addView(basla);
-
-                  Button sifirla = new Button(this);
-                  sifirla.setText("Gizlenen eşyaları sıfırla");
-                  sifirla.setOnClickListener(v -> {
-                      ayar.edit().remove("yok").apply();
-                      Toast.makeText(this, "Gizlenen eşya listesi temizlendi", Toast.LENGTH_SHORT).show();
-                  });
-                  l.addView(sifirla);
-
-                  Button dur = new Button(this);
-                  dur.setText("Balonu kapat");
-                  dur.setOnClickListener(v -> stopService(new Intent(this, BalonService.class)));
-                  l.addView(dur);
-
-                  setContentView(l);
+                  LinearLayout kok = new LinearLayout(this);
+                  kok.setOrientation(LinearLayout.VERTICAL);
+                  kok.setBackgroundColor(ARKA);
+                  kok.addView(ustBaslik());
+                  govde = new FrameLayout(this);
+                  kok.addView(govde, new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                  kok.addView(altCubuk());
+                  setContentView(kok);
+                  goster(0);
                   otomatikKontrol();
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  if (govde != null && secili == 0) goster(0);
               }
 
               @Override
@@ -229,6 +239,189 @@ jobs:
                       getIntent().removeExtra("otomatik");
                       baslat();
                   }
+              }
+
+              // ------------------------------------------------------------ yardımcılar
+
+              private int dp(int v) {
+                  return Math.round(v * getResources().getDisplayMetrics().density);
+              }
+
+              private TextView yazi(String t, int renk, float sp, boolean kalin) {
+                  TextView v = new TextView(this);
+                  v.setText(t);
+                  v.setTextColor(renk);
+                  v.setTextSize(sp);
+                  if (kalin) v.setTypeface(Typeface.DEFAULT_BOLD);
+                  return v;
+              }
+
+              private GradientDrawable cerceve(int dolgu, int cizgi, int yaricap, int kalinlik) {
+                  GradientDrawable d = new GradientDrawable();
+                  d.setColor(dolgu);
+                  d.setCornerRadius(dp(yaricap));
+                  if (kalinlik > 0) d.setStroke(dp(kalinlik), cizgi);
+                  return d;
+              }
+
+              private LinearLayout dikey() {
+                  LinearLayout l = new LinearLayout(this);
+                  l.setOrientation(LinearLayout.VERTICAL);
+                  return l;
+              }
+
+              private LinearLayout kart() {
+                  LinearLayout l = dikey();
+                  l.setPadding(dp(14), dp(12), dp(14), dp(14));
+                  l.setBackground(cerceve(PANEL, ALTIN_KOYU, 4, 1));
+                  return l;
+              }
+
+              private LinearLayout.LayoutParams ustBosluk(int dpDeger) {
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  lp.topMargin = dp(dpDeger);
+                  return lp;
+              }
+
+              private TextView dugme(String t, boolean birincil) {
+                  TextView v = yazi(t, birincil ? ARKA : ALTIN, 15, true);
+                  v.setGravity(Gravity.CENTER);
+                  v.setLetterSpacing(0.08f);
+                  v.setPadding(dp(12), dp(13), dp(12), dp(13));
+                  if (birincil) {
+                      v.setBackground(cerceve(ALTIN, ALTIN_ACIK, 3, 1));
+                  } else {
+                      v.setBackground(cerceve(0x00000000, ALTIN, 3, 1));
+                  }
+                  v.setClickable(true);
+                  return v;
+              }
+
+              private View ustBaslik() {
+                  LinearLayout l = dikey();
+                  l.setPadding(dp(18), dp(14), dp(18), dp(10));
+                  l.setBackgroundColor(PANEL);
+                  TextView t = yazi("WR BALON", ALTIN, 24, true);
+                  t.setLetterSpacing(0.18f);
+                  l.addView(t);
+                  l.addView(yazi("Wild Rift eşya asistanı", GRI, 12, false));
+                  LinearLayout kap = dikey();
+                  kap.addView(l);
+                  View cizgi = new View(this);
+                  cizgi.setBackgroundColor(ALTIN_KOYU);
+                  kap.addView(cizgi, new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+                  return kap;
+              }
+
+              private View altCubuk() {
+                  LinearLayout kap = dikey();
+                  View cizgi = new View(this);
+                  cizgi.setBackgroundColor(ALTIN_KOYU);
+                  kap.addView(cizgi, new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+                  LinearLayout satir = new LinearLayout(this);
+                  satir.setOrientation(LinearLayout.HORIZONTAL);
+                  satir.setBackgroundColor(PANEL);
+                  String[] adlar = {"BAŞLAT", "EŞYALAR", "AYARLAR"};
+                  for (int i = 0; i < 3; i++) {
+                      final int k = i;
+                      TextView t = yazi(adlar[i], GRI, 13, true);
+                      t.setGravity(Gravity.CENTER);
+                      t.setLetterSpacing(0.1f);
+                      t.setPadding(0, dp(14), 0, dp(14));
+                      t.setOnClickListener(v -> goster(k));
+                      sekme[i] = t;
+                      satir.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  }
+                  kap.addView(satir);
+                  return kap;
+              }
+
+              private void goster(int i) {
+                  secili = i;
+                  for (int k = 0; k < 3; k++) {
+                      sekme[k].setTextColor(k == i ? ALTIN : GRI);
+                      sekme[k].setBackgroundColor(k == i ? PANEL2 : PANEL);
+                  }
+                  govde.removeAllViews();
+                  View v = i == 0 ? baslatSayfasi() : (i == 1 ? esyaSayfasi() : ayarSayfasi());
+                  govde.addView(v, new FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+              }
+
+              // ------------------------------------------------------------ BAŞLAT
+
+              private View durumSatiri(String etiket, String durum, boolean tamam, String butonYazi,
+                                       View.OnClickListener tik) {
+                  LinearLayout s = new LinearLayout(this);
+                  s.setOrientation(LinearLayout.HORIZONTAL);
+                  s.setGravity(Gravity.CENTER_VERTICAL);
+                  s.setPadding(0, dp(8), 0, dp(4));
+                  View nokta = new View(this);
+                  GradientDrawable g = new GradientDrawable();
+                  g.setShape(GradientDrawable.OVAL);
+                  g.setColor(tamam ? TEAL : KIRMIZI);
+                  nokta.setBackground(g);
+                  LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(dp(10), dp(10));
+                  np.rightMargin = dp(10);
+                  s.addView(nokta, np);
+                  LinearLayout metin = dikey();
+                  metin.addView(yazi(etiket, ALTIN_ACIK, 14, true));
+                  metin.addView(yazi(durum, GRI, 12, false));
+                  s.addView(metin, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  if (butonYazi != null) {
+                      TextView b = yazi(butonYazi, ALTIN, 12, true);
+                      b.setPadding(dp(12), dp(7), dp(12), dp(7));
+                      b.setBackground(cerceve(0x00000000, ALTIN, 3, 1));
+                      b.setOnClickListener(tik);
+                      s.addView(b);
+                  }
+                  return s;
+              }
+
+              private View baslatSayfasi() {
+                  ScrollView sv = new ScrollView(this);
+                  LinearLayout l = dikey();
+                  l.setPadding(dp(16), dp(14), dp(16), dp(20));
+                  sv.addView(l);
+
+                  LinearLayout k1 = kart();
+                  k1.addView(yazi("HAZIRLIK", ALTIN, 12, true));
+                  boolean izin = Settings.canDrawOverlays(this);
+                  k1.addView(durumSatiri("Üstte gösterme izni", izin ? "Verildi" : "Gerekli", izin,
+                          izin ? null : "VER", v -> startActivity(new Intent(
+                                  Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                  Uri.parse("package:" + getPackageName())))));
+                  boolean anahtar = !ayar.getString("gemini_key", "").trim().isEmpty();
+                  k1.addView(durumSatiri("Gemini anahtarı",
+                          anahtar ? "Kayıtlı" : "Yok (isteğe bağlı, yerel öneri çalışır)", anahtar,
+                          anahtar ? null : "EKLE", v -> goster(2)));
+                  int adet = Katalog.yukle(this).size();
+                  k1.addView(durumSatiri("Eşya verisi",
+                          adet > 0 ? adet + " eşya yüklü" : "Yok (wr_data.zip'i depoya yükle)", adet > 0,
+                          null, null));
+                  l.addView(k1);
+
+                  TextView basla = dugme("BALONU BAŞLAT", true);
+                  basla.setOnClickListener(v -> baslat());
+                  l.addView(basla, ustBosluk(16));
+                  TextView kapat = dugme("BALONU KAPAT", false);
+                  kapat.setOnClickListener(v -> stopService(new Intent(this, BalonService.class)));
+                  l.addView(kapat, ustBosluk(10));
+
+                  LinearLayout k2 = kart();
+                  k2.addView(yazi("NASIL KULLANILIR", ALTIN, 12, true));
+                  k2.addView(yazi("1. Wild Rift'te skor tablosunu aç.\n"
+                          + "2. Balona uzun bas, ekran yakalanır (ya da balona dokunup \"Ekranı yakala\").\n"
+                          + "3. Balonun köşesinde nokta çıkınca dokun: turuncu bekliyor, yeşil hazır.\n"
+                          + "4. Rakip eşya ikonlarına dokunursan adı ve bilgisi açılır.\n"
+                          + "5. Balonu ve paneli başlığından tutup istediğin yere taşıyabilirsin.\n\n"
+                          + "İpucu: Hızlı ayarlar panelinde kalem simgesinden \"WR Balon\" kutucuğunu "
+                          + "ekleyerek oyundan çıkmadan başlatabilirsin.", ALTIN_ACIK, 13, false));
+                  l.addView(k2, ustBosluk(16));
+                  return sv;
               }
 
               private void baslat() {
@@ -256,6 +449,244 @@ jobs:
                   } else {
                       Toast.makeText(this, "Ekran yakalama izni verilmedi", Toast.LENGTH_LONG).show();
                   }
+              }
+
+              // ------------------------------------------------------------ EŞYALAR
+
+              private Set<String> favoriler() {
+                  Set<String> k = ayar.getStringSet("fav", null);
+                  return k == null ? new HashSet<String>() : new HashSet<>(k);
+              }
+
+              private void favDegis(String id) {
+                  Set<String> k = favoriler();
+                  if (!k.remove(id)) k.add(id);
+                  ayar.edit().putStringSet("fav", k).apply();
+              }
+
+              private void filtrele() {
+                  gorunen.clear();
+                  String q = Katalog.norm(arama);
+                  Set<String> fav = favoriler();
+                  for (Katalog.Item it : tum) {
+                      if (kategori.equals("Favoriler")) {
+                          if (!fav.contains(it.id)) continue;
+                      } else if (!kategori.equals("Tümü") && !it.kat.contains(kategori)) {
+                          continue;
+                      }
+                      if (!q.isEmpty() && !(Katalog.norm(it.ad).contains(q)
+                              || Katalog.norm(it.icerik).contains(q))) {
+                          continue;
+                      }
+                      gorunen.add(it);
+                  }
+                  if (sayac != null) sayac.setText(gorunen.size() + " eşya");
+                  if (adaptor != null) adaptor.notifyDataSetChanged();
+              }
+
+              private void cipRenkleri() {
+                  for (TextView c : cipler) {
+                      boolean s = c.getText().toString().equals(kategori);
+                      c.setTextColor(s ? ARKA : ALTIN_ACIK);
+                      c.setBackground(s ? cerceve(ALTIN, ALTIN, 3, 1) : cerceve(PANEL, ALTIN_KOYU, 3, 1));
+                  }
+              }
+
+              private View esyaSayfasi() {
+                  tum = Katalog.yukle(this);
+                  if (tum.isEmpty()) {
+                      LinearLayout l = dikey();
+                      l.setPadding(dp(16), dp(16), dp(16), dp(16));
+                      LinearLayout k = kart();
+                      k.addView(yazi("Eşya verisi bulunamadı", ALTIN_ACIK, 15, true));
+                      k.addView(yazi("wr_data.zip dosyasını GitHub deposuna yükleyip uygulamayı yeniden "
+                              + "derle.", GRI, 13, false));
+                      l.addView(k);
+                      return l;
+                  }
+                  LinearLayout l = dikey();
+                  l.setPadding(dp(12), dp(10), dp(12), 0);
+
+                  EditText ara = new EditText(this);
+                  ara.setHint("Eşya ara (ad veya içerik)");
+                  ara.setHintTextColor(GRI);
+                  ara.setTextColor(ALTIN_ACIK);
+                  ara.setTextSize(14);
+                  ara.setSingleLine(true);
+                  ara.setInputType(InputType.TYPE_CLASS_TEXT);
+                  ara.setPadding(dp(12), dp(10), dp(12), dp(10));
+                  ara.setBackground(cerceve(PANEL, ALTIN_KOYU, 3, 1));
+                  ara.setText(arama);
+                  ara.addTextChangedListener(new TextWatcher() {
+                      @Override
+                      public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+                      }
+
+                      @Override
+                      public void onTextChanged(CharSequence s, int a, int b, int c) {
+                      }
+
+                      @Override
+                      public void afterTextChanged(Editable s) {
+                          arama = s.toString();
+                          filtrele();
+                      }
+                  });
+                  l.addView(ara);
+
+                  HorizontalScrollView hs = new HorizontalScrollView(this);
+                  hs.setHorizontalScrollBarEnabled(false);
+                  LinearLayout sira = new LinearLayout(this);
+                  sira.setOrientation(LinearLayout.HORIZONTAL);
+                  sira.setPadding(0, dp(8), 0, dp(4));
+                  cipler.clear();
+                  for (String ad : KATEGORILER) {
+                      TextView c = yazi(ad, ALTIN_ACIK, 12.5f, true);
+                      c.setPadding(dp(14), dp(7), dp(14), dp(7));
+                      c.setOnClickListener(v -> {
+                          kategori = ad;
+                          cipRenkleri();
+                          filtrele();
+                      });
+                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                              ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                      lp.rightMargin = dp(6);
+                      sira.addView(c, lp);
+                      cipler.add(c);
+                  }
+                  hs.addView(sira);
+                  l.addView(hs);
+                  cipRenkleri();
+
+                  sayac = yazi("", GRI, 11.5f, false);
+                  sayac.setPadding(dp(2), dp(2), 0, dp(6));
+                  l.addView(sayac);
+
+                  ListView lv = new ListView(this);
+                  lv.setDivider(null);
+                  lv.setDividerHeight(dp(6));
+                  lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+                  lv.setVerticalScrollBarEnabled(false);
+                  lv.setClipToPadding(false);
+                  lv.setPadding(0, 0, 0, dp(12));
+                  adaptor = new BaseAdapter() {
+                      @Override
+                      public int getCount() {
+                          return gorunen.size();
+                      }
+
+                      @Override
+                      public Object getItem(int p) {
+                          return gorunen.get(p);
+                      }
+
+                      @Override
+                      public long getItemId(int p) {
+                          return p;
+                      }
+
+                      @Override
+                      public View getView(int p, View cv, ViewGroup parent) {
+                          return esyaSatiri(gorunen.get(p));
+                      }
+                  };
+                  lv.setAdapter(adaptor);
+                  l.addView(lv, new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                  filtrele();
+                  return l;
+              }
+
+              private View esyaSatiri(final Katalog.Item it) {
+                  LinearLayout satir = new LinearLayout(this);
+                  satir.setOrientation(LinearLayout.HORIZONTAL);
+                  satir.setPadding(dp(10), dp(10), dp(10), dp(10));
+                  satir.setBackground(cerceve(PANEL, 0xFF3C3223, 4, 1));
+
+                  ImageView iv = new ImageView(this);
+                  iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                  iv.setPadding(dp(2), dp(2), dp(2), dp(2));
+                  iv.setBackground(cerceve(0xFF0B1118, ALTIN_KOYU, 4, 1));
+                  if (it.ikon != null) iv.setImageBitmap(it.ikon);
+                  satir.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+
+                  LinearLayout metin = dikey();
+                  metin.setPadding(dp(12), 0, dp(6), 0);
+                  metin.addView(yazi(it.ad, ALTIN_ACIK, 15, true));
+                  String kat = it.tur.equals("C") ? "Çizme" : (it.tur.equals("D") ? "Destek başlangıç"
+                          : String.join(", ", it.kat) + " · " + Katalog.turAdi(it.tur));
+                  metin.addView(yazi(it.fiyat + " altın · " + kat, ALTIN, 11.5f, false));
+                  TextView ic = yazi(it.icerik, GRI, 12.5f, false);
+                  boolean a = acik.contains(it.id);
+                  if (!a) {
+                      ic.setMaxLines(2);
+                      ic.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                  }
+                  ic.setPadding(0, dp(3), 0, 0);
+                  metin.addView(ic);
+                  satir.addView(metin, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                  boolean fav = favoriler().contains(it.id);
+                  TextView yildiz = yazi(fav ? "★" : "☆", fav ? ALTIN : GRI, 22, false);
+                  yildiz.setPadding(dp(6), 0, dp(2), 0);
+                  yildiz.setOnClickListener(v -> {
+                      favDegis(it.id);
+                      filtrele();
+                  });
+                  satir.addView(yildiz, new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  satir.setOnClickListener(v -> {
+                      if (!acik.remove(it.id)) acik.add(it.id);
+                      adaptor.notifyDataSetChanged();
+                  });
+                  return satir;
+              }
+
+              // ------------------------------------------------------------ AYARLAR
+
+              private View ayarSayfasi() {
+                  ScrollView sv = new ScrollView(this);
+                  LinearLayout l = dikey();
+                  l.setPadding(dp(16), dp(14), dp(16), dp(20));
+                  sv.addView(l);
+
+                  LinearLayout k1 = kart();
+                  k1.addView(yazi("GEMINI (İSTEĞE BAĞLI)", ALTIN, 12, true));
+                  k1.addView(yazi("Yapay zeka önerisi için aistudio.google.com/apikey adresinden ücretsiz "
+                          + "anahtar al. Anahtar yalnızca bu telefonda saklanır.", GRI, 12.5f, false));
+                  final EditText anahtar = new EditText(this);
+                  anahtar.setHint("API anahtarı");
+                  anahtar.setHintTextColor(GRI);
+                  anahtar.setTextColor(ALTIN_ACIK);
+                  anahtar.setTextSize(14);
+                  anahtar.setSingleLine(true);
+                  anahtar.setPadding(dp(12), dp(10), dp(12), dp(10));
+                  anahtar.setBackground(cerceve(ARKA, ALTIN_KOYU, 3, 1));
+                  anahtar.setText(ayar.getString("gemini_key", ""));
+                  k1.addView(anahtar, ustBosluk(10));
+                  TextView kaydet = dugme("ANAHTARI KAYDET", true);
+                  kaydet.setOnClickListener(v -> {
+                      ayar.edit().putString("gemini_key", anahtar.getText().toString().trim())
+                              .remove("model").apply();
+                      Toast.makeText(this, "Anahtar kaydedildi", Toast.LENGTH_SHORT).show();
+                  });
+                  k1.addView(kaydet, ustBosluk(10));
+                  l.addView(k1);
+
+                  LinearLayout k2 = kart();
+                  k2.addView(yazi("ARKA PLAN", ALTIN, 12, true));
+                  k2.addView(yazi("Telefon balonu kapatıyorsa: Ayarlar'dan WR Balon için pil tasarrufunu "
+                          + "\"Kısıtlama yok\" yap, uygulamayı son uygulamalarda kilitle. Ekran paylaşımı "
+                          + "sorulunca \"Tüm ekran\" seç.", ALTIN_ACIK, 13, false));
+                  l.addView(k2, ustBosluk(14));
+
+                  LinearLayout k3 = kart();
+                  k3.addView(yazi("HAKKINDA", ALTIN, 12, true));
+                  k3.addView(yazi("WR Balon 2.1\nEşya verisi: " + Katalog.yukle(this).size()
+                          + " Wild Rift eşyası", ALTIN_ACIK, 13, false));
+                  l.addView(k3, ustBosluk(14));
+                  return sv;
               }
           }
           EOF
@@ -563,13 +994,15 @@ jobs:
               }
 
               private TextView dugme(String yazi, int renk, boolean dolu) {
-                  TextView v = metinView(yazi, dolu ? Color.WHITE : renk, 14, true);
+                  TextView v = metinView(yazi, dolu ? 0xFFCDFAFA : renk, 14, true);
                   v.setGravity(Gravity.CENTER);
                   v.setPadding(dp(8), dp(11), dp(8), dp(11));
+                  v.setLetterSpacing(0.04f);
                   GradientDrawable d = new GradientDrawable();
-                  d.setCornerRadius(dp(10));
+                  d.setCornerRadius(dp(3));
                   if (dolu) {
-                      d.setColor(renk);
+                      d.setColor(0xFF0A323C);
+                      d.setStroke(dp(2), 0xFF0AC8B9);
                   } else {
                       d.setColor(0x00000000);
                       d.setStroke(dp(2), renk);
@@ -590,14 +1023,14 @@ jobs:
                   bubble = new FrameLayout(this);
                   TextView daire = new TextView(this);
                   daire.setText("WR");
-                  daire.setTextColor(Color.WHITE);
+                  daire.setTextColor(0xFFF0E6D2);
                   daire.setTextSize(11);
                   daire.setTypeface(Typeface.DEFAULT_BOLD);
                   daire.setGravity(Gravity.CENTER);
                   GradientDrawable g = new GradientDrawable();
                   g.setShape(GradientDrawable.OVAL);
-                  g.setColor(0xE61565C0);
-                  g.setStroke(dp(1), ALTIN);
+                  g.setColor(0xF20A1428);
+                  g.setStroke(dp(2), ALTIN);
                   daire.setBackground(g);
                   bubble.addView(daire, new FrameLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -672,8 +1105,8 @@ jobs:
                   panel.setOrientation(LinearLayout.VERTICAL);
                   panel.setPadding(dp(14), dp(10), dp(14), dp(12));
                   GradientDrawable pg = new GradientDrawable();
-                  pg.setColor(0xF2111A24);
-                  pg.setCornerRadius(dp(18));
+                  pg.setColor(0xF2091428);
+                  pg.setCornerRadius(dp(8));
                   pg.setStroke(dp(2), ALTIN);
                   panel.setBackground(pg);
 
@@ -705,6 +1138,7 @@ jobs:
                       }
                   });
                   TextView baslik = metinView("WR BALON  ·  sürükleyerek taşı", ALTIN, 13, true);
+                  baslik.setLetterSpacing(0.06f);
                   ust.addView(baslik, new LinearLayout.LayoutParams(
                           0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                   TextView kontrol = metinView("kontrol", 0xFF6B7785, 11, false);
@@ -1804,7 +2238,18 @@ jobs:
               private void rakipEsyaBolumu() {
                   if (sonRakip == null || rakipEsyaId == null) return;
                   icerik.addView(bolum("RAKİP EŞYALARI (DENEYSEL OKUMA)"));
-                  icerik.addView(metinView("Soluk ikonlar emin olmadığı eşleşmeler.", 0xFF6B7785, 10.5f, false));
+                  icerik.addView(metinView("İkona dokun: eşya bilgisi açılır. Soluk ikonlar emin olmadığı eşleşmeler.",
+                          0xFF6B7785, 10.5f, false));
+                  final LinearLayout detay = new LinearLayout(this);
+                  detay.setOrientation(LinearLayout.VERTICAL);
+                  detay.setPadding(dp(10), dp(8), dp(10), dp(8));
+                  GradientDrawable dg = new GradientDrawable();
+                  dg.setColor(0xFF0E1E36);
+                  dg.setCornerRadius(dp(4));
+                  dg.setStroke(dp(1), ALTIN);
+                  detay.setBackground(dg);
+                  detay.setVisibility(View.GONE);
+                  icerik.addView(detay);
                   for (int i = 0; i < 5 && i < sonRakip.length; i++) {
                       LinearLayout satir = new LinearLayout(this);
                       satir.setOrientation(LinearLayout.HORIZONTAL);
@@ -1827,6 +2272,20 @@ jobs:
                               ImageView iv = new ImageView(this);
                               iv.setImageBitmap(e.ikon);
                               if (zayifMi) iv.setAlpha(0.4f);
+                              final int satirNo = i;
+                              final int slotNo = sl;
+                              final boolean zf = zayifMi;
+                              final Esya ef = e;
+                              iv.setOnClickListener(v -> {
+                                  detay.removeAllViews();
+                                  float sk = (sonSkor != null && sonSkor[satirNo] != null)
+                                          ? sonSkor[satirNo][slotNo] : 0f;
+                                  detay.addView(metinView(sonRakip[satirNo] + " · eşleşme %"
+                                          + Math.round(sk * 100) + (zf ? " (emin değil)" : ""),
+                                          0xFF8FA0B3, 10.5f, false));
+                                  detay.addView(esyaSatiri(0, ef.ad, "", ""));
+                                  detay.setVisibility(View.VISIBLE);
+                              });
                               LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(28), dp(28));
                               lp.rightMargin = dp(3);
                               satir.addView(iv, lp);
@@ -2119,6 +2578,100 @@ jobs:
           }
           EOF
 
+          cat > app/src/main/java/com/wrbalon/Katalog.java <<'EOF'
+          package com.wrbalon;
+
+          import android.content.Context;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.io.BufferedReader;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.util.ArrayList;
+          import java.util.List;
+          import java.util.Locale;
+
+          final class Katalog {
+              static class Item {
+                  String id, ad, icerik, tur;
+                  int fiyat;
+                  final List<String> kat = new ArrayList<>();
+                  Bitmap ikon;
+              }
+
+              private static List<Item> onbellek;
+
+              static synchronized List<Item> yukle(Context c) {
+                  if (onbellek != null) return onbellek;
+                  List<Item> liste = new ArrayList<>();
+                  try {
+                      InputStream is = c.getAssets().open("items.json");
+                      StringBuilder sb = new StringBuilder();
+                      BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+                      String satir;
+                      while ((satir = br.readLine()) != null) sb.append(satir).append('\n');
+                      br.close();
+                      JSONArray arr = new JSONArray(sb.toString());
+                      for (int i = 0; i < arr.length(); i++) {
+                          JSONObject o = arr.getJSONObject(i);
+                          Item it = new Item();
+                          it.id = o.getString("id");
+                          it.ad = o.getString("ad");
+                          it.fiyat = o.optInt("fiyat");
+                          it.tur = o.optString("tur");
+                          it.icerik = o.optString("icerik").replace(" | ", "\n");
+                          JSONArray k = o.optJSONArray("kat");
+                          if (k != null) {
+                              for (int q = 0; q < k.length(); q++) {
+                                  String kk = k.optString(q);
+                                  if (!kk.isEmpty() && !it.kat.contains(kk)) it.kat.add(kk);
+                              }
+                          }
+                          try {
+                              InputStream ii = c.getAssets().open("icons/" + it.id + ".png");
+                              it.ikon = BitmapFactory.decodeStream(ii);
+                              ii.close();
+                          } catch (Exception ignored) {
+                          }
+                          liste.add(it);
+                      }
+                  } catch (Exception ignored) {
+                  }
+                  if (!liste.isEmpty()) onbellek = liste;
+                  return liste;
+              }
+
+              static String norm(String s) {
+                  if (s == null) return "";
+                  String t = s.replace('İ', 'i').replace('I', 'i').replace('ı', 'i')
+                          .replace('Ş', 's').replace('ş', 's').replace('Ğ', 'g').replace('ğ', 'g')
+                          .replace('Ü', 'u').replace('ü', 'u').replace('Ö', 'o').replace('ö', 'o')
+                          .replace('Ç', 'c').replace('ç', 'c').replace('Â', 'a').replace('â', 'a')
+                          .replace('Î', 'i').replace('î', 'i').replace('Û', 'u').replace('û', 'u');
+                  return t.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+              }
+
+              static String turAdi(String t) {
+                  switch (t) {
+                      case "T":
+                          return "Temel";
+                      case "O":
+                          return "Orta aşama";
+                      case "G":
+                          return "Geliştirilmiş";
+                      case "C":
+                          return "Çizme";
+                      default:
+                          return "Destek başlangıç";
+                  }
+              }
+          }
+          EOF
+
           cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -2127,11 +2680,19 @@ jobs:
               android:viewportWidth="108"
               android:viewportHeight="108">
               <path
-                  android:fillColor="#1565C0"
+                  android:fillColor="#0A1428"
                   android:pathData="M54,54m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0" />
               <path
-                  android:fillColor="#FFFFFF"
-                  android:pathData="M54,22l8,24l24,8l-24,8l-8,24l-8,-24l-24,-8l24,-8z" />
+                  android:fillColor="#00000000"
+                  android:strokeColor="#C8AA6E"
+                  android:strokeWidth="4"
+                  android:pathData="M54,54m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0" />
+              <path
+                  android:fillColor="#F0E6D2"
+                  android:pathData="M54,24l7,23l23,7l-23,7l-7,23l-7,-23l-23,-7l23,-7z" />
+              <path
+                  android:fillColor="#0AC8B9"
+                  android:pathData="M54,46m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
           </vector>
           EOF
 
