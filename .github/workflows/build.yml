@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 14
-                  versionName '2.1'
+                  versionCode 15
+                  versionName '2.2'
               }
               signingConfigs {
                   debug {
@@ -94,6 +94,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+              <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
@@ -135,15 +137,26 @@ jobs:
 
           import android.Manifest;
           import android.app.Activity;
+          import android.app.ActivityManager;
+          import android.app.AlertDialog;
+          import android.app.NotificationManager;
+          import android.content.ComponentName;
           import android.content.Intent;
+          import android.content.IntentFilter;
           import android.content.SharedPreferences;
+          import android.content.pm.ApplicationInfo;
           import android.content.pm.PackageManager;
+          import android.content.pm.ResolveInfo;
           import android.graphics.Color;
           import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
           import android.media.projection.MediaProjectionManager;
           import android.net.Uri;
+          import android.os.BatteryManager;
           import android.os.Build;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.os.PowerManager;
           import android.os.Bundle;
           import android.provider.Settings;
           import android.text.Editable;
@@ -164,6 +177,7 @@ jobs:
           import android.widget.Toast;
 
           import java.util.ArrayList;
+          import java.util.Collections;
           import java.util.HashSet;
           import java.util.List;
           import java.util.Set;
@@ -184,7 +198,12 @@ jobs:
 
               private SharedPreferences ayar;
               private FrameLayout govde;
-              private final TextView[] sekme = new TextView[3];
+              private final TextView[] sekme = new TextView[4];
+              private final Handler h = new Handler(Looper.getMainLooper());
+              private boolean oyunuAc = false;
+              private static final String[] OYUN_PAKETLERI = {"com.riotgames.league.wildrift",
+                      "com.riotgames.league.wildrifttw", "com.riotgames.league.wildriftvn",
+                      "com.tencent.lolm"};
               private int secili = 0;
 
               private List<Katalog.Item> tum = new ArrayList<>();
@@ -324,12 +343,12 @@ jobs:
                   LinearLayout satir = new LinearLayout(this);
                   satir.setOrientation(LinearLayout.HORIZONTAL);
                   satir.setBackgroundColor(PANEL);
-                  String[] adlar = {"BAŞLAT", "EŞYALAR", "AYARLAR"};
-                  for (int i = 0; i < 3; i++) {
+                  String[] adlar = {"BAŞLAT", "EŞYALAR", "OPTİMİZE", "AYARLAR"};
+                  for (int i = 0; i < 4; i++) {
                       final int k = i;
-                      TextView t = yazi(adlar[i], GRI, 13, true);
+                      TextView t = yazi(adlar[i], GRI, 11.5f, true);
                       t.setGravity(Gravity.CENTER);
-                      t.setLetterSpacing(0.1f);
+                      t.setLetterSpacing(0.05f);
                       t.setPadding(0, dp(14), 0, dp(14));
                       t.setOnClickListener(v -> goster(k));
                       sekme[i] = t;
@@ -341,12 +360,13 @@ jobs:
 
               private void goster(int i) {
                   secili = i;
-                  for (int k = 0; k < 3; k++) {
+                  for (int k = 0; k < 4; k++) {
                       sekme[k].setTextColor(k == i ? ALTIN : GRI);
                       sekme[k].setBackgroundColor(k == i ? PANEL2 : PANEL);
                   }
                   govde.removeAllViews();
-                  View v = i == 0 ? baslatSayfasi() : (i == 1 ? esyaSayfasi() : ayarSayfasi());
+                  View v = i == 0 ? baslatSayfasi() : (i == 1 ? esyaSayfasi()
+                          : (i == 2 ? optimizeSayfasi() : ayarSayfasi()));
                   govde.addView(v, new FrameLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
               }
@@ -431,6 +451,7 @@ jobs:
                               Uri.parse("package:" + getPackageName())));
                       return;
                   }
+                  if (ayar.getBoolean("oto_temizle", true) || oyunuAc) temizle();
                   MediaProjectionManager m =
                           (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
                   startActivityForResult(m.createScreenCaptureIntent(), ISTEK);
@@ -441,14 +462,302 @@ jobs:
                   super.onActivityResult(requestCode, resultCode, data);
                   if (requestCode != ISTEK) return;
                   if (resultCode == RESULT_OK && data != null) {
+                      if (ayar.getBoolean("dnd_oyun", false)) dndAc();
                       Intent i = new Intent(this, BalonService.class);
                       i.putExtra("code", resultCode);
                       i.putExtra("data", data);
                       startForegroundService(i);
+                      if (oyunuAc) {
+                          oyunuAc = false;
+                          oyunuBaslat();
+                      }
                       finish();
                   } else {
+                      oyunuAc = false;
                       Toast.makeText(this, "Ekran yakalama izni verilmedi", Toast.LENGTH_LONG).show();
                   }
+              }
+
+              // ------------------------------------------------------------ OPTİMİZE
+
+              private long[] ramBilgisi() {
+                  ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                  ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                  am.getMemoryInfo(mi);
+                  return new long[]{mi.availMem, mi.totalMem};
+              }
+
+              private String isiAdi(int t) {
+                  switch (t) {
+                      case 0:
+                          return "Normal";
+                      case 1:
+                          return "Hafif ısınma";
+                      case 2:
+                          return "Orta ısınma";
+                      case 3:
+                          return "Yüksek (FPS düşer)";
+                      default:
+                          return "Çok yüksek (FPS düşer)";
+                  }
+              }
+
+              private String durumMetni() {
+                  long[] r = ramBilgisi();
+                  StringBuilder sb = new StringBuilder();
+                  sb.append("Boş RAM: ").append(r[0] / 1048576).append(" / ").append(r[1] / 1048576)
+                          .append(" MB\n");
+                  Intent bat = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                  if (bat != null) {
+                      int sev = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                      int olc = bat.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                      float sic = bat.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
+                      sb.append("Pil: %").append(sev * 100 / Math.max(1, olc)).append("  ·  Sıcaklık: ")
+                              .append(sic).append(" °C\n");
+                  }
+                  PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                  sb.append("Güç tasarrufu: ")
+                          .append(pm.isPowerSaveMode() ? "AÇIK (FPS düşürür, kapat)" : "Kapalı").append("\n");
+                  if (Build.VERSION.SDK_INT >= 29) {
+                      sb.append("Isı durumu: ").append(isiAdi(pm.getCurrentThermalStatus())).append("\n");
+                  }
+                  sb.append("Ekran yenileme hızı: ")
+                          .append(Math.round(getWindowManager().getDefaultDisplay().getRefreshRate()))
+                          .append(" Hz");
+                  return sb.toString();
+              }
+
+              private boolean korunmali(String p, Set<String> koru) {
+                  return koru.contains(p) || p.equals("android") || p.startsWith("com.android.")
+                          || p.startsWith("com.miui.") || p.startsWith("com.xiaomi.")
+                          || p.startsWith("com.google.android.gms") || p.startsWith("com.google.android.gsf")
+                          || p.startsWith("com.qualcomm") || p.startsWith("com.mediatek");
+              }
+
+              private int temizle() {
+                  PackageManager pm = getPackageManager();
+                  ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                  Set<String> koru = new HashSet<>();
+                  Set<String> kayit = ayar.getStringSet("koru", null);
+                  if (kayit != null) koru.addAll(kayit);
+                  koru.add(getPackageName());
+                  Collections.addAll(koru, OYUN_PAKETLERI);
+                  try {
+                      Intent home = new Intent(Intent.ACTION_MAIN);
+                      home.addCategory(Intent.CATEGORY_HOME);
+                      ResolveInfo ri = pm.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+                      if (ri != null && ri.activityInfo != null) koru.add(ri.activityInfo.packageName);
+                      String ime = Settings.Secure.getString(getContentResolver(),
+                              Settings.Secure.DEFAULT_INPUT_METHOD);
+                      if (ime != null && ime.contains("/")) koru.add(ime.substring(0, ime.indexOf('/')));
+                  } catch (Exception ignored) {
+                  }
+                  int sayi = 0;
+                  try {
+                      for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+                          if (korunmali(ai.packageName, koru)) continue;
+                          boolean sistem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                                  && (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0;
+                          if (sistem) continue;
+                          try {
+                              am.killBackgroundProcesses(ai.packageName);
+                              sayi++;
+                          } catch (Exception ignored) {
+                          }
+                      }
+                  } catch (Exception ignored) {
+                  }
+                  return sayi;
+              }
+
+              private void temizleVeGoster(final TextView sonuc, final TextView durum) {
+                  final long once = ramBilgisi()[0];
+                  final int n = temizle();
+                  sonuc.setText(n + " uygulamaya kapatma isteği gönderildi…");
+                  h.postDelayed(() -> {
+                      long sonra = ramBilgisi()[0];
+                      sonuc.setText(n + " uygulama temizlendi. Boş RAM: " + once / 1048576 + " MB → "
+                              + sonra / 1048576 + " MB");
+                      durum.setText(durumMetni());
+                  }, 1800);
+              }
+
+              private void korumaDialog() {
+                  final PackageManager pm = getPackageManager();
+                  final List<ApplicationInfo> liste = new ArrayList<>();
+                  try {
+                      for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+                          boolean sistem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                                  && (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0;
+                          if (sistem || ai.packageName.equals(getPackageName())) continue;
+                          if (pm.getLaunchIntentForPackage(ai.packageName) == null) continue;
+                          liste.add(ai);
+                      }
+                  } catch (Exception ignored) {
+                  }
+                  Collections.sort(liste, (a, b) -> pm.getApplicationLabel(a).toString()
+                          .compareToIgnoreCase(pm.getApplicationLabel(b).toString()));
+                  Set<String> kayit = ayar.getStringSet("koru", null);
+                  String[] etiket = new String[liste.size()];
+                  final boolean[] isaret = new boolean[liste.size()];
+                  for (int i = 0; i < liste.size(); i++) {
+                      etiket[i] = pm.getApplicationLabel(liste.get(i)).toString();
+                      isaret[i] = kayit != null && kayit.contains(liste.get(i).packageName);
+                  }
+                  new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                          .setTitle("Kapatılmayacak uygulamalar")
+                          .setMultiChoiceItems(etiket, isaret, (d, i, c) -> isaret[i] = c)
+                          .setPositiveButton("Kaydet", (d, w) -> {
+                              Set<String> yeni = new HashSet<>();
+                              for (int i = 0; i < isaret.length; i++) {
+                                  if (isaret[i]) yeni.add(liste.get(i).packageName);
+                              }
+                              ayar.edit().putStringSet("koru", yeni).apply();
+                              Toast.makeText(this, yeni.size() + " uygulama korunacak", Toast.LENGTH_SHORT).show();
+                          })
+                          .setNegativeButton("İptal", null)
+                          .show();
+              }
+
+              private void dndAc() {
+                  try {
+                      NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      if (nm != null && nm.isNotificationPolicyAccessGranted()) {
+                          if (!ayar.contains("dnd_onceki")) {
+                              ayar.edit().putInt("dnd_onceki", nm.getCurrentInterruptionFilter()).apply();
+                          }
+                          nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS);
+                      }
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              private void oyunuBaslat() {
+                  for (String p : OYUN_PAKETLERI) {
+                      Intent li = getPackageManager().getLaunchIntentForPackage(p);
+                      if (li != null) {
+                          startActivity(li);
+                          return;
+                      }
+                  }
+                  Toast.makeText(this, "Wild Rift bulunamadı", Toast.LENGTH_LONG).show();
+              }
+
+              private void anahtarRenk(TextView d, boolean a) {
+                  d.setText(a ? "AÇIK" : "KAPALI");
+                  d.setTextColor(a ? ARKA : GRI);
+                  d.setBackground(cerceve(a ? TEAL : PANEL2, a ? TEAL : ALTIN_KOYU, 3, 1));
+              }
+
+              private View anahtarSatiri(String etiket, String acik, final String key, final boolean vars) {
+                  LinearLayout s = new LinearLayout(this);
+                  s.setOrientation(LinearLayout.HORIZONTAL);
+                  s.setGravity(Gravity.CENTER_VERTICAL);
+                  s.setPadding(0, dp(8), 0, dp(4));
+                  LinearLayout metin = dikey();
+                  metin.addView(yazi(etiket, ALTIN_ACIK, 14, true));
+                  metin.addView(yazi(acik, GRI, 12, false));
+                  s.addView(metin, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  final TextView d = yazi("", ARKA, 12, true);
+                  d.setGravity(Gravity.CENTER);
+                  d.setPadding(dp(12), dp(7), dp(12), dp(7));
+                  anahtarRenk(d, ayar.getBoolean(key, vars));
+                  d.setOnClickListener(v -> {
+                      boolean y = !ayar.getBoolean(key, vars);
+                      ayar.edit().putBoolean(key, y).apply();
+                      anahtarRenk(d, y);
+                      if (key.equals("dnd_oyun") && y) {
+                          NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                          if (nm != null && !nm.isNotificationPolicyAccessGranted()) {
+                              Toast.makeText(this, "Rahatsız etme erişimini ver, sonra geri dön",
+                                      Toast.LENGTH_LONG).show();
+                              startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                          }
+                      }
+                  });
+                  s.addView(d);
+                  return s;
+              }
+
+              private TextView kisayol(String t, final Intent intent) {
+                  TextView v = yazi(t, ALTIN_ACIK, 13, true);
+                  v.setPadding(dp(12), dp(11), dp(12), dp(11));
+                  v.setBackground(cerceve(PANEL2, ALTIN_KOYU, 3, 1));
+                  v.setOnClickListener(x -> {
+                      try {
+                          startActivity(intent);
+                      } catch (Exception e) {
+                          Toast.makeText(this, "Bu ayar sayfası bu telefonda açılamadı", Toast.LENGTH_SHORT).show();
+                      }
+                  });
+                  return v;
+              }
+
+              private View optimizeSayfasi() {
+                  ScrollView sv = new ScrollView(this);
+                  LinearLayout l = dikey();
+                  l.setPadding(dp(16), dp(14), dp(16), dp(20));
+                  sv.addView(l);
+
+                  LinearLayout k0 = kart();
+                  k0.addView(yazi("CİHAZ DURUMU", ALTIN, 12, true));
+                  final TextView durum = yazi(durumMetni(), ALTIN_ACIK, 13, false);
+                  durum.setPadding(0, dp(6), 0, 0);
+                  k0.addView(durum);
+                  l.addView(k0);
+
+                  final TextView sonuc = yazi("", TEAL, 13, true);
+                  sonuc.setPadding(0, dp(8), 0, 0);
+                  TextView temizleBtn = dugme("ARKA PLANI TEMİZLE", true);
+                  temizleBtn.setOnClickListener(v -> temizleVeGoster(sonuc, durum));
+                  l.addView(temizleBtn, ustBosluk(14));
+                  l.addView(sonuc);
+
+                  TextView oyunBtn = dugme("TEMİZLE + BALON + OYUNU AÇ", false);
+                  oyunBtn.setOnClickListener(v -> {
+                      oyunuAc = true;
+                      baslat();
+                  });
+                  l.addView(oyunBtn, ustBosluk(10));
+                  TextView koruBtn = dugme("KAPATILMAYACAK UYGULAMALAR", false);
+                  koruBtn.setOnClickListener(v -> korumaDialog());
+                  l.addView(koruBtn, ustBosluk(10));
+
+                  LinearLayout k1 = kart();
+                  k1.addView(yazi("OTOMATİK", ALTIN, 12, true));
+                  k1.addView(anahtarSatiri("Balonu başlatırken temizle",
+                          "Balon her açıldığında arka plan temizlenir", "oto_temizle", true));
+                  k1.addView(anahtarSatiri("Oyun sırasında rahatsız etme",
+                          "Bildirim ve aramaları susturur, balon kapanınca geri alır", "dnd_oyun", false));
+                  l.addView(k1, ustBosluk(14));
+
+                  LinearLayout k2 = kart();
+                  k2.addView(yazi("AYAR KISAYOLLARI", ALTIN, 12, true));
+                  k2.addView(yazi("Bu ayarları uygulama kendi değiştiremez, buradan açıp elle ayarla.",
+                          GRI, 12, false));
+                  k2.addView(kisayol("Güç tasarrufunu kapat", new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)),
+                          ustBosluk(8));
+                  k2.addView(kisayol("Pil optimizasyonu (WR Balon'u serbest bırak)",
+                          new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)), ustBosluk(6));
+                  k2.addView(kisayol("Geliştirici seçenekleri (animasyonları 0.5x yap)",
+                          new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)), ustBosluk(6));
+                  k2.addView(kisayol("Rahatsız etme erişimi",
+                          new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)), ustBosluk(6));
+                  Intent gt = new Intent();
+                  gt.setComponent(new ComponentName("com.miui.securitycenter",
+                          "com.miui.gamebooster.ui.GameBoosterRealMainActivity"));
+                  k2.addView(kisayol("Xiaomi Game Turbo", gt), ustBosluk(6));
+                  l.addView(k2, ustBosluk(14));
+
+                  LinearLayout k3 = kart();
+                  k3.addView(yazi("DÜRÜST NOT", ALTIN, 12, true));
+                  k3.addView(yazi("Android, bir uygulamanın diğerlerini tam kapatmasına ve RAM'i zorla "
+                          + "boşaltmasına izin vermez. Bu araç yalnızca arka plandaki uygulamalara kapatma "
+                          + "isteği gönderir, sistem bazılarını geri açabilir. FPS'i asıl etkileyenler "
+                          + "genelde ısınma, güç tasarrufu ve çok açık uygulamadır; yukarıdaki durum "
+                          + "kutusunda bunları görürsün.", ALTIN_ACIK, 12.5f, false));
+                  l.addView(k3, ustBosluk(14));
+                  return sv;
               }
 
               // ------------------------------------------------------------ EŞYALAR
@@ -683,7 +992,7 @@ jobs:
 
                   LinearLayout k3 = kart();
                   k3.addView(yazi("HAKKINDA", ALTIN, 12, true));
-                  k3.addView(yazi("WR Balon 2.1\nEşya verisi: " + Katalog.yukle(this).size()
+                  k3.addView(yazi("WR Balon 2.2\nEşya verisi: " + Katalog.yukle(this).size()
                           + " Wild Rift eşyası", ALTIN_ACIK, 13, false));
                   l.addView(k3, ustBosluk(14));
                   return sv;
@@ -1311,6 +1620,9 @@ jobs:
                   if (neden != null && !neden.trim().isEmpty()) {
                       yazi.addView(metinView(neden.trim(), 0xFFB8C0CC, 12f, false));
                   }
+                  if (tr != null && !tr.trim().isEmpty()) {
+                      yazi.addView(metinView("Karşı: " + tr.trim(), 0xFF0AC8B9, 11.5f, true));
+                  }
                   if (e != null) {
                       StringBuilder b = new StringBuilder();
                       b.append(e.fiyat).append(" altın · Mağaza: ");
@@ -1659,9 +1971,12 @@ jobs:
                           + katalogMetni()
                           + rakipEsyaMetni()
                           + "Yanıtı SADECE şu JSON biçiminde ver, başka hiçbir şey yazma:\n"
-                          + "{\"build\":[{\"item\":\"listedeki eşya adı\",\"neden\":\"en çok 12 kelimelik Türkçe neden\"}],"
-                          + "\"alternatif\":[{\"item\":\"\",\"neden\":\"\"}],\"ipucu\":[\"kısa Türkçe ipucu\"]}\n"
+                          + "{\"build\":[{\"item\":\"listedeki eşya adı\",\"karsi\":[\"işe yaradığı rakip\"],"
+                          + "\"neden\":\"en çok 12 kelimelik Türkçe neden\"}],"
+                          + "\"alternatif\":[{\"item\":\"\",\"karsi\":[],\"neden\":\"\"}],\"ipucu\":[\"kısa Türkçe ipucu\"]}\n"
                           + "build: bir çizme dahil 6 eşya, alınma sırasıyla. alternatif: 2 eşya. "
+                          + "karsi: eşyanın özellikle işe yaradığı rakip kahramanlar (rakip takım listesinden, "
+                          + "işe yaramıyorsa boş bırak). "
                           + "ipucu: 2-3 madde (en tehlikeli rakip, nasıl oynanmalı).";
 
                   new Thread(() -> {
@@ -1702,6 +2017,22 @@ jobs:
 
               // ------------------------------------------------------------------ Gemini
 
+              private String karsiOku(JSONObject x) {
+                  StringBuilder sb = new StringBuilder();
+                  JSONArray a = x.optJSONArray("karsi");
+                  if (a != null) {
+                      for (int i = 0; i < a.length(); i++) {
+                          String t = a.optString(i).trim();
+                          if (t.isEmpty()) continue;
+                          if (sb.length() > 0) sb.append(", ");
+                          sb.append(t);
+                      }
+                  } else {
+                      sb.append(x.optString("karsi").trim());
+                  }
+                  return sb.toString();
+              }
+
               private Oneri jsonOneri(String ham) throws Exception {
                   String t = ham.trim();
                   int a = t.indexOf('{');
@@ -1716,7 +2047,7 @@ jobs:
                           JSONObject x = bl.getJSONObject(i);
                           Esya e = esyaBul(x.optString("item"));
                           if (e == null || yokMu(e.ad) || !gorulen.add(e.id)) continue;
-                          o.build.add(new String[]{e.ad, "", x.optString("neden")});
+                          o.build.add(new String[]{e.ad, karsiOku(x), x.optString("neden")});
                       }
                   }
                   JSONArray al = j.optJSONArray("alternatif");
@@ -1725,7 +2056,7 @@ jobs:
                           JSONObject x = al.getJSONObject(i);
                           Esya e = esyaBul(x.optString("item"));
                           if (e == null || yokMu(e.ad) || !gorulen.add(e.id)) continue;
-                          o.alt.add(new String[]{e.ad, "", x.optString("neden")});
+                          o.alt.add(new String[]{e.ad, karsiOku(x), x.optString("neden")});
                       }
                   }
                   JSONArray ip = j.optJSONArray("ipucu");
@@ -2250,6 +2581,7 @@ jobs:
                   detay.setBackground(dg);
                   detay.setVisibility(View.GONE);
                   icerik.addView(detay);
+                  final int[] secilen = {-1};
                   for (int i = 0; i < 5 && i < sonRakip.length; i++) {
                       LinearLayout satir = new LinearLayout(this);
                       satir.setOrientation(LinearLayout.HORIZONTAL);
@@ -2277,6 +2609,13 @@ jobs:
                               final boolean zf = zayifMi;
                               final Esya ef = e;
                               iv.setOnClickListener(v -> {
+                                  int anahtarNo = satirNo * 10 + slotNo;
+                                  if (detay.getVisibility() == View.VISIBLE && secilen[0] == anahtarNo) {
+                                      detay.setVisibility(View.GONE);
+                                      secilen[0] = -1;
+                                      return;
+                                  }
+                                  secilen[0] = anahtarNo;
                                   detay.removeAllViews();
                                   float sk = (sonSkor != null && sonSkor[satirNo] != null)
                                           ? sonSkor[satirNo][slotNo] : 0f;
@@ -2374,6 +2713,24 @@ jobs:
                   return t;
               }
 
+              private void ekleTekil(List<String> hedef, List<String> kaynak) {
+                  for (String x : kaynak) {
+                      if (!hedef.contains(x)) hedef.add(x);
+                  }
+              }
+
+              private String karsiYaz(String it, List<String> apN, List<String> adN, List<String> tankN,
+                                      List<String> suikN, List<String> iyiN) {
+                  String k = "," + it + ",";
+                  List<String> sonuc = new ArrayList<>();
+                  if (GRUP_BUYU.contains(k)) ekleTekil(sonuc, apN);
+                  if (GRUP_ZIRH.contains(k)) ekleTekil(sonuc, adN);
+                  if (GRUP_TANK.contains(k)) ekleTekil(sonuc, tankN);
+                  if (GRUP_IYILESME.contains(k)) ekleTekil(sonuc, iyiN);
+                  if (",Zhonya's Hourglass,Guardian Angel,Edge of Night,".contains(k)) ekleTekil(sonuc, suikN);
+                  return String.join(", ", sonuc);
+              }
+
               private Oneri yedekOneri(String benim, String[] rakip) {
                   String bk = anahtarBul(benim);
                   String[] bi = bk == null ? null : tablo.get(bk);
@@ -2383,6 +2740,11 @@ jobs:
                   double ap = 0, ad = 0;
                   int tank = 0, suik = 0, iyi = 0;
                   int zirhEsya = 0, mrEsya = 0, vamp = 0, okunan = 0;
+                  List<String> apN = new ArrayList<>();
+                  List<String> adN = new ArrayList<>();
+                  List<String> tankN = new ArrayList<>();
+                  List<String> suikN = new ArrayList<>();
+                  List<String> iyiN = new ArrayList<>();
                   for (int j = 0; j < rakip.length; j++) {
                       String rk = anahtarBul(rakip[j]);
                       String[] b = rk == null ? null : tablo.get(rk);
@@ -2411,11 +2773,22 @@ jobs:
                           ap += 0.5;
                           ad += 0.5;
                       }
+                      if (!tip.equals("P")) apN.add(rakip[j]);
+                      if (!tip.equals("M")) adN.add(rakip[j]);
                       if (b != null) {
-                          if (b[1].equals("T")) tank++;
-                          if (b[1].equals("A")) suik++;
+                          if (b[1].equals("T")) {
+                              tank++;
+                              tankN.add(rakip[j]);
+                          }
+                          if (b[1].equals("A")) {
+                              suik++;
+                              suikN.add(rakip[j]);
+                          }
                       }
-                      if (rk != null && IYILESTIREN.contains("," + rk + ",")) iyi++;
+                      if (rk != null && IYILESTIREN.contains("," + rk + ",")) {
+                          iyi++;
+                          iyiN.add(rakip[j]);
+                      }
                   }
                   if (vamp >= 2) iyi++;
 
@@ -2479,14 +2852,19 @@ jobs:
 
                   Oneri o = new Oneri();
                   o.baslik = "YEREL ÖNERİ (AI'SIZ)";
-                  if (bot != null) o.build.add(new String[]{bot, "", nedenYaz(bot, ap, ad, tank, iyi)});
+                  if (bot != null) {
+                      o.build.add(new String[]{bot, karsiYaz(bot, apN, adN, tankN, suikN, iyiN),
+                              nedenYaz(bot, ap, ad, tank, iyi)});
+                  }
                   for (int i = 0; i < 5 && i < cek.size(); i++) {
                       String it = cek.get(i);
-                      o.build.add(new String[]{it, "", nedenYaz(it, ap, ad, tank, iyi)});
+                      o.build.add(new String[]{it, karsiYaz(it, apN, adN, tankN, suikN, iyiN),
+                              nedenYaz(it, ap, ad, tank, iyi)});
                   }
                   for (int i = 5; i < cek.size() && i < 7; i++) {
                       String it = cek.get(i);
-                      o.alt.add(new String[]{it, "", nedenYaz(it, ap, ad, tank, iyi)});
+                      o.alt.add(new String[]{it, karsiYaz(it, apN, adN, tankN, suikN, iyiN),
+                              nedenYaz(it, ap, ad, tank, iyi)});
                   }
                   o.ipucu.add("Rakip hasarı tahminen " + Math.round(ap) + " büyü / " + Math.round(ad)
                           + " fiziksel kahraman.");
@@ -2505,6 +2883,18 @@ jobs:
               public void onDestroy() {
                   h.removeCallbacks(guvenlik);
                   sonBmp = null;
+                  try {
+                      SharedPreferences p = getSharedPreferences("ayar", MODE_PRIVATE);
+                      int onceki = p.getInt("dnd_onceki", -1);
+                      if (onceki >= 0) {
+                          NotificationManager nm = getSystemService(NotificationManager.class);
+                          if (nm != null && nm.isNotificationPolicyAccessGranted()) {
+                              nm.setInterruptionFilter(onceki);
+                          }
+                          p.edit().remove("dnd_onceki").apply();
+                      }
+                  } catch (Exception ignored) {
+                  }
                   try {
                       if (panel != null) wm.removeView(panel);
                   } catch (Exception ignored) {
