@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 17
-                  versionName '2.3.1'
+                  versionCode 18
+                  versionName '2.3.2'
               }
               signingConfigs {
                   debug {
@@ -256,6 +256,7 @@ jobs:
               @Override
               protected void onResume() {
                   super.onResume();
+                  if (ayar.contains("dnd_onceki") && !BalonService.calisiyor) dndGeriAl();
                   if (govde != null && (secili == 0 || secili == 2)) goster(secili);
               }
 
@@ -441,7 +442,7 @@ jobs:
                   basla.setOnClickListener(v -> baslat());
                   l.addView(basla, ustBosluk(16));
                   TextView kapat = dugme("BALONU KAPAT", false);
-                  kapat.setOnClickListener(v -> stopService(new Intent(this, BalonService.class)));
+                  kapat.setOnClickListener(v -> balonuDurdur());
                   l.addView(kapat, ustBosluk(10));
 
                   LinearLayout k2 = kart();
@@ -711,7 +712,50 @@ jobs:
                           if (!ayar.contains("dnd_onceki")) {
                               ayar.edit().putInt("dnd_onceki", nm.getCurrentInterruptionFilter()).apply();
                           }
-                          nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS);
+                          nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+                      }
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              private void balonuDurdur() {
+                  try {
+                      Intent i = new Intent(this, BalonService.class);
+                      i.setAction("DURDUR");
+                      startService(i);
+                  } catch (Exception e) {
+                      try {
+                          stopService(new Intent(this, BalonService.class));
+                      } catch (Exception ignored) {
+                      }
+                  }
+                  dndGeriAl();
+                  Toast.makeText(this, "Balon kapatıldı", Toast.LENGTH_SHORT).show();
+              }
+
+              private void dndGeriAl() {
+                  try {
+                      int onceki = ayar.getInt("dnd_onceki", -1);
+                      NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      if (nm != null && nm.isNotificationPolicyAccessGranted()) {
+                          nm.setInterruptionFilter(onceki >= 0 ? onceki
+                                  : NotificationManager.INTERRUPTION_FILTER_ALL);
+                      }
+                      ayar.edit().remove("dnd_onceki").apply();
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              private void dndKapat() {
+                  try {
+                      NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      if (nm != null && nm.isNotificationPolicyAccessGranted()) {
+                          nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+                          ayar.edit().remove("dnd_onceki").apply();
+                          Toast.makeText(this, "Rahatsız etme kapatıldı", Toast.LENGTH_SHORT).show();
+                      } else {
+                          Toast.makeText(this, "Erişim yok: bildirim panelinden Rahatsız Etmeyin'i kapat",
+                                  Toast.LENGTH_LONG).show();
                       }
                   } catch (Exception ignored) {
                   }
@@ -751,6 +795,7 @@ jobs:
                       boolean y = !ayar.getBoolean(key, vars);
                       ayar.edit().putBoolean(key, y).apply();
                       anahtarRenk(d, y);
+                      if (key.equals("dnd_oyun") && !y) dndGeriAl();
                       if (key.equals("dnd_oyun") && y) {
                           NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                           if (nm != null && !nm.isNotificationPolicyAccessGranted()) {
@@ -842,6 +887,9 @@ jobs:
                   TextView koruBtn = dugme("KAPATILMAYACAK UYGULAMALAR", false);
                   koruBtn.setOnClickListener(v -> korumaDialog());
                   l.addView(koruBtn, ustBosluk(10));
+                  TextView dndBtn = dugme("RAHATSIZ ETMEYİ ŞİMDİ KAPAT", false);
+                  dndBtn.setOnClickListener(v -> dndKapat());
+                  l.addView(dndBtn, ustBosluk(10));
 
                   LinearLayout k1 = kart();
                   k1.addView(yazi("OTOMATİK", ALTIN, 12, true));
@@ -851,7 +899,7 @@ jobs:
                           "Erişilebilirlikle Ayarlar'dan Durmaya zorla'ya basar (yavaş ama etkili)",
                           "gelismis", true));
                   k1.addView(anahtarSatiri("Oyun sırasında rahatsız etme",
-                          "Bildirim ve aramaları susturur, balon kapanınca geri alır", "dnd_oyun", false));
+                          "Önemsiz bildirimleri susturur, oyun sesi açık kalır; balon kapanınca geri alınır", "dnd_oyun", false));
                   l.addView(k1, ustBosluk(14));
 
                   LinearLayout k2 = kart();
@@ -1310,6 +1358,7 @@ jobs:
               private static final String GRUP_IYILESME =
                       ",Thornmail,Morellonomicon,Mortal Reminder,";
 
+              static volatile boolean calisiyor = false;
               private WindowManager wm;
               private FrameLayout bubble;
               private View rozet;
@@ -1351,6 +1400,10 @@ jobs:
 
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
+                  if (intent != null && "DURDUR".equals(intent.getAction())) {
+                      kapat();
+                      return START_NOT_STICKY;
+                  }
                   bildirimVeForeground();
                   if (intent == null || !intent.hasExtra("code")) {
                       stopSelf();
@@ -1387,6 +1440,14 @@ jobs:
                       gosterMetin("Ekran yakalama başlatılamadı. Uygulamadan balonu yeniden başlat.");
                   }
                   return START_NOT_STICKY;
+              }
+
+              private void kapat() {
+                  try {
+                      stopForeground(true);
+                  } catch (Exception ignored) {
+                  }
+                  stopSelf();
               }
 
               private void bildirimVeForeground() {
@@ -1618,6 +1679,7 @@ jobs:
                   gosterMetin("Hazır. Balona uzun bas: ekranı yakalar. Kısa dokun: paneli açar.", 0);
                   panel.setVisibility(View.GONE);
                   wm.addView(panel, pp);
+                  calisiyor = true;
                   new Thread(() -> {
                       try {
                           katalogYukle();
@@ -3005,6 +3067,7 @@ jobs:
 
               @Override
               public void onDestroy() {
+                  calisiyor = false;
                   h.removeCallbacks(guvenlik);
                   sonBmp = null;
                   try {
