@@ -26,7 +26,7 @@ jobs:
 
       - name: Proje dosyalarını yaz
         run: |
-          mkdir -p app/src/main/java/com/wrbalon app/src/main/res/drawable
+          mkdir -p app/src/main/java/com/wrbalon app/src/main/res/drawable app/src/main/res/xml app/src/main/res/values
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 15
-                  versionName '2.2'
+                  versionCode 16
+                  versionName '2.3'
               }
               signingConfigs {
                   debug {
@@ -118,6 +118,18 @@ jobs:
                       android:name=".BalonService"
                       android:exported="false"
                       android:foregroundServiceType="mediaProjection" />
+                  <service
+                      android:name=".HizlandirServisi"
+                      android:exported="true"
+                      android:label="WR Balon Hızlandırıcı"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/accessibility_config" />
+                  </service>
                   <service
                       android:name=".BalonTile"
                       android:exported="true"
@@ -243,7 +255,7 @@ jobs:
               @Override
               protected void onResume() {
                   super.onResume();
-                  if (govde != null && secili == 0) goster(0);
+                  if (govde != null && (secili == 0 || secili == 2)) goster(secili);
               }
 
               @Override
@@ -256,7 +268,7 @@ jobs:
               private void otomatikKontrol() {
                   if (getIntent().getBooleanExtra("otomatik", false)) {
                       getIntent().removeExtra("otomatik");
-                      baslat();
+                      baslat(true);
                   }
               }
 
@@ -445,16 +457,31 @@ jobs:
               }
 
               private void baslat() {
+                  baslat(false);
+              }
+
+              private void baslat(boolean hizli) {
                   if (!Settings.canDrawOverlays(this)) {
                       Toast.makeText(this, "Önce üstte gösterme iznini ver", Toast.LENGTH_LONG).show();
                       startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                               Uri.parse("package:" + getPackageName())));
                       return;
                   }
-                  if (ayar.getBoolean("oto_temizle", true) || oyunuAc) temizle();
-                  MediaProjectionManager m =
-                          (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-                  startActivityForResult(m.createScreenCaptureIntent(), ISTEK);
+                  if (ayar.getBoolean("oto_temizle", true) || oyunuAc) {
+                      temizleBaslat(this::projeksiyonIste, hizli);
+                  } else {
+                      projeksiyonIste();
+                  }
+              }
+
+              private void projeksiyonIste() {
+                  try {
+                      MediaProjectionManager m =
+                              (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                      startActivityForResult(m.createScreenCaptureIntent(), ISTEK);
+                  } catch (Exception e) {
+                      Toast.makeText(this, "Ekran yakalama başlatılamadı", Toast.LENGTH_LONG).show();
+                  }
               }
 
               @Override
@@ -534,9 +561,8 @@ jobs:
                           || p.startsWith("com.qualcomm") || p.startsWith("com.mediatek");
               }
 
-              private int temizle() {
+              private Set<String> koruSeti() {
                   PackageManager pm = getPackageManager();
-                  ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
                   Set<String> koru = new HashSet<>();
                   Set<String> kayit = ayar.getStringSet("koru", null);
                   if (kayit != null) koru.addAll(kayit);
@@ -552,25 +578,83 @@ jobs:
                       if (ime != null && ime.contains("/")) koru.add(ime.substring(0, ime.indexOf('/')));
                   } catch (Exception ignored) {
                   }
-                  int sayi = 0;
+                  return koru;
+              }
+
+              private List<String> temizlenecekler() {
+                  PackageManager pm = getPackageManager();
+                  Set<String> koru = koruSeti();
+                  List<String> l = new ArrayList<>();
                   try {
                       for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
                           if (korunmali(ai.packageName, koru)) continue;
                           boolean sistem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
                                   && (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0;
                           if (sistem) continue;
-                          try {
-                              am.killBackgroundProcesses(ai.packageName);
-                              sayi++;
-                          } catch (Exception ignored) {
-                          }
+                          if ((ai.flags & ApplicationInfo.FLAG_STOPPED) != 0) continue;
+                          if (pm.getLaunchIntentForPackage(ai.packageName) == null) continue;
+                          l.add(ai.packageName);
                       }
                   } catch (Exception ignored) {
+                  }
+                  return l;
+              }
+
+              private int killBackground(List<String> paketler) {
+                  ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                  int sayi = 0;
+                  for (String p : paketler) {
+                      try {
+                          am.killBackgroundProcesses(p);
+                          sayi++;
+                      } catch (Exception ignored) {
+                      }
                   }
                   return sayi;
               }
 
+              private int temizle() {
+                  return killBackground(temizlenecekler());
+              }
+
+              private boolean gelismisHazir() {
+                  return ayar.getBoolean("gelismis", true) && HizlandirServisi.ornek != null
+                          && !HizlandirServisi.ornek.mesgul();
+              }
+
+              private boolean erisilebilirlikAcik() {
+                  try {
+                      String s = Settings.Secure.getString(getContentResolver(),
+                              Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                      return s != null && s.contains(getPackageName());
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              private void temizleBaslat(final Runnable sonra, boolean hizli) {
+                  List<String> adaylar = temizlenecekler();
+                  if (!hizli && gelismisHazir() && !adaylar.isEmpty()) {
+                      if (adaylar.size() > 40) adaylar = new ArrayList<>(adaylar.subList(0, 40));
+                      HizlandirServisi.ornek.durdur(adaylar, sonra);
+                      return;
+                  }
+                  killBackground(adaylar);
+                  if (sonra != null) sonra.run();
+              }
+
               private void temizleVeGoster(final TextView sonuc, final TextView durum) {
+                  if (gelismisHazir()) {
+                      List<String> adaylar = temizlenecekler();
+                      if (adaylar.isEmpty()) {
+                          sonuc.setText("Durdurulacak uygulama kalmadı.");
+                          return;
+                      }
+                      if (adaylar.size() > 40) adaylar = new ArrayList<>(adaylar.subList(0, 40));
+                      sonuc.setText("Gelişmiş temizlik başladı, ekrana dokunma…");
+                      HizlandirServisi.ornek.durdur(adaylar, null);
+                      return;
+                  }
                   final long once = ramBilgisi()[0];
                   final int n = temizle();
                   sonuc.setText(n + " uygulamaya kapatma isteği gönderildi…");
@@ -706,7 +790,42 @@ jobs:
                   k0.addView(durum);
                   l.addView(k0);
 
-                  final TextView sonuc = yazi("", TEAL, 13, true);
+                  LinearLayout kp = kart();
+                  kp.addView(yazi("İZİNLER", ALTIN, 12, true));
+                  boolean ea = erisilebilirlikAcik();
+                  kp.addView(durumSatiri("Gelişmiş temizlik (erişilebilirlik)",
+                          ea ? "Açık" : "Kapalı, Durmaya zorla için gerekli", ea, ea ? null : "AÇ",
+                          v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
+                  kp.addView(durumSatiri("İzin düğmesi gri mi?",
+                          "Uygulama bilgisi → ⋮ menü → Kısıtlanmış ayarlara izin ver", true, "BİLGİ",
+                          v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                  Uri.parse("package:" + getPackageName())))));
+                  NotificationManager nm0 = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                  boolean dnd = nm0 != null && nm0.isNotificationPolicyAccessGranted();
+                  kp.addView(durumSatiri("Rahatsız etme erişimi", dnd ? "Verildi" : "Verilmedi", dnd,
+                          dnd ? null : "VER",
+                          v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))));
+                  PowerManager pm0 = (PowerManager) getSystemService(POWER_SERVICE);
+                  boolean pil = pm0 != null && pm0.isIgnoringBatteryOptimizations(getPackageName());
+                  kp.addView(durumSatiri("Pil optimizasyonu", pil ? "Serbest" : "Kısıtlı olabilir", pil,
+                          pil ? null : "AÇ",
+                          v -> startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))));
+                  kp.addView(durumSatiri("MIUI izinleri", "Arka planda açılır pencere + otomatik başlatma",
+                          true, "AÇ", v -> {
+                              try {
+                                  Intent mi = new Intent("miui.intent.action.APP_PERM_EDITOR");
+                                  mi.setClassName("com.miui.securitycenter",
+                                          "com.miui.permcenter.permissions.PermissionsEditorActivity");
+                                  mi.putExtra("extra_pkgname", getPackageName());
+                                  startActivity(mi);
+                              } catch (Exception e) {
+                                  startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                          Uri.parse("package:" + getPackageName())));
+                              }
+                          }));
+                  l.addView(kp, ustBosluk(14));
+
+                  final TextView sonuc = yazi(HizlandirServisi.sonSonuc, TEAL, 13, true);
                   sonuc.setPadding(0, dp(8), 0, 0);
                   TextView temizleBtn = dugme("ARKA PLANI TEMİZLE", true);
                   temizleBtn.setOnClickListener(v -> temizleVeGoster(sonuc, durum));
@@ -727,6 +846,9 @@ jobs:
                   k1.addView(yazi("OTOMATİK", ALTIN, 12, true));
                   k1.addView(anahtarSatiri("Balonu başlatırken temizle",
                           "Balon her açıldığında arka plan temizlenir", "oto_temizle", true));
+                  k1.addView(anahtarSatiri("Gelişmiş temizlik",
+                          "Erişilebilirlikle Ayarlar'dan Durmaya zorla'ya basar (yavaş ama etkili)",
+                          "gelismis", true));
                   k1.addView(anahtarSatiri("Oyun sırasında rahatsız etme",
                           "Bildirim ve aramaları susturur, balon kapanınca geri alır", "dnd_oyun", false));
                   l.addView(k1, ustBosluk(14));
@@ -751,11 +873,12 @@ jobs:
 
                   LinearLayout k3 = kart();
                   k3.addView(yazi("DÜRÜST NOT", ALTIN, 12, true));
-                  k3.addView(yazi("Android, bir uygulamanın diğerlerini tam kapatmasına ve RAM'i zorla "
-                          + "boşaltmasına izin vermez. Bu araç yalnızca arka plandaki uygulamalara kapatma "
-                          + "isteği gönderir, sistem bazılarını geri açabilir. FPS'i asıl etkileyenler "
-                          + "genelde ısınma, güç tasarrufu ve çok açık uygulamadır; yukarıdaki durum "
-                          + "kutusunda bunları görürsün.", ALTIN_ACIK, 12.5f, false));
+                  k3.addView(yazi("Normalde Android bir uygulamanın diğerlerini kapatmasına izin vermez. "
+                          + "Erişilebilirlik iznini verirsen uygulama, senin yerine Ayarlar'da \"Durmaya "
+                          + "zorla\" düğmesine basar (yalnızca Ayarlar ekranlarında çalışır). İzin yoksa "
+                          + "sadece arka plandakilere kapatma isteği gönderir, sistem bazılarını geri "
+                          + "açabilir. FPS'i asıl etkileyenler genelde ısınma, güç tasarrufu ve çok açık "
+                          + "uygulamadır.", ALTIN_ACIK, 12.5f, false));
                   l.addView(k3, ustBosluk(14));
                   return sv;
               }
@@ -992,7 +1115,7 @@ jobs:
 
                   LinearLayout k3 = kart();
                   k3.addView(yazi("HAKKINDA", ALTIN, 12, true));
-                  k3.addView(yazi("WR Balon 2.2\nEşya verisi: " + Katalog.yukle(this).size()
+                  k3.addView(yazi("WR Balon 2.3\nEşya verisi: " + Katalog.yukle(this).size()
                           + " Wild Rift eşyası", ALTIN_ACIK, 13, false));
                   l.addView(k3, ustBosluk(14));
                   return sv;
@@ -3060,6 +3183,195 @@ jobs:
                   }
               }
           }
+          EOF
+
+          cat > app/src/main/java/com/wrbalon/HizlandirServisi.java <<'EOF'
+          package com.wrbalon;
+
+          import android.accessibilityservice.AccessibilityService;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.view.accessibility.AccessibilityEvent;
+          import android.view.accessibility.AccessibilityNodeInfo;
+          import android.widget.Toast;
+
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class HizlandirServisi extends AccessibilityService {
+              static HizlandirServisi ornek;
+              static String sonSonuc = "";
+
+              private final Handler h = new Handler(Looper.getMainLooper());
+              private List<String> liste = new ArrayList<>();
+              private int sira = 0;
+              private int durdurulan = 0;
+              private int asama = 0;
+              private int deneme = 0;
+              private boolean calisiyor = false;
+              private Runnable bitince;
+
+              private static final String[] DURDUR = {"durmaya zorla", "zorla durdur", "force stop"};
+              private static final String[] ONAY = {"tamam", "ok", "evet"};
+
+              @Override
+              protected void onServiceConnected() {
+                  super.onServiceConnected();
+                  ornek = this;
+              }
+
+              @Override
+              public boolean onUnbind(Intent intent) {
+                  if (ornek == this) ornek = null;
+                  return super.onUnbind(intent);
+              }
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent event) {
+              }
+
+              @Override
+              public void onInterrupt() {
+              }
+
+              boolean mesgul() {
+                  return calisiyor;
+              }
+
+              void durdur(List<String> paketler, Runnable bitinceCalis) {
+                  if (calisiyor) return;
+                  liste = new ArrayList<>(paketler);
+                  sira = 0;
+                  durdurulan = 0;
+                  calisiyor = true;
+                  bitince = bitinceCalis;
+                  Toast.makeText(this, "Optimize ediliyor, " + liste.size()
+                          + " uygulama kontrol edilecek. Ekrana dokunma.", Toast.LENGTH_LONG).show();
+                  siradaki();
+              }
+
+              private void siradaki() {
+                  if (sira >= liste.size()) {
+                      bitir();
+                      return;
+                  }
+                  String p = liste.get(sira++);
+                  asama = 0;
+                  deneme = 0;
+                  try {
+                      Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                              Uri.parse("package:" + p));
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                      startActivity(i);
+                  } catch (Exception e) {
+                      h.post(this::siradaki);
+                      return;
+                  }
+                  h.postDelayed(this::dene, 700);
+              }
+
+              private boolean ayarEkraniMi(AccessibilityNodeInfo kok) {
+                  CharSequence pk = kok.getPackageName();
+                  String s = pk == null ? "" : pk.toString();
+                  return s.contains("settings") || s.startsWith("com.miui.") || s.startsWith("com.xiaomi.")
+                          || s.startsWith("com.samsung.") || s.startsWith("com.coloros")
+                          || s.startsWith("com.oplus") || s.contains("packageinstaller");
+              }
+
+              private AccessibilityNodeInfo dugmeBul(AccessibilityNodeInfo kok, String[] metinler) {
+                  for (String m : metinler) {
+                      List<AccessibilityNodeInfo> l = kok.findAccessibilityNodeInfosByText(m);
+                      if (l == null) continue;
+                      for (AccessibilityNodeInfo n : l) {
+                          AccessibilityNodeInfo c = n;
+                          int k = 0;
+                          while (c != null && !c.isClickable() && k < 4) {
+                              c = c.getParent();
+                              k++;
+                          }
+                          if (c != null && c.isClickable()) return c;
+                      }
+                  }
+                  return null;
+              }
+
+              private void dene() {
+                  deneme++;
+                  AccessibilityNodeInfo kok = getRootInActiveWindow();
+                  boolean ilerle = false;
+                  if (kok != null && ayarEkraniMi(kok)) {
+                      if (asama == 0) {
+                          AccessibilityNodeInfo d = dugmeBul(kok, DURDUR);
+                          if (d != null) {
+                              if (d.isEnabled()) {
+                                  if (d.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                                      asama = 1;
+                                      deneme = 0;
+                                  }
+                              } else {
+                                  ilerle = true;
+                              }
+                          }
+                      } else {
+                          AccessibilityNodeInfo o = dugmeBul(kok, ONAY);
+                          if (o != null && o.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                              durdurulan++;
+                              ilerle = true;
+                          } else if (deneme >= 4) {
+                              AccessibilityNodeInfo d2 = dugmeBul(kok, DURDUR);
+                              if (d2 != null && !d2.isEnabled()) {
+                                  durdurulan++;
+                                  ilerle = true;
+                              }
+                          }
+                      }
+                  }
+                  if (ilerle || deneme > 12) {
+                      h.postDelayed(this::siradaki, 500);
+                  } else {
+                      h.postDelayed(this::dene, 350);
+                  }
+              }
+
+              private void bitir() {
+                  calisiyor = false;
+                  sonSonuc = durdurulan + " uygulama durduruldu (" + liste.size() + " kontrol edildi)";
+                  try {
+                      Intent i = new Intent(this, MainActivity.class);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                              | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                      startActivity(i);
+                  } catch (Exception e) {
+                      performGlobalAction(GLOBAL_ACTION_HOME);
+                  }
+                  Toast.makeText(this, sonSonuc, Toast.LENGTH_LONG).show();
+                  if (bitince != null) {
+                      Runnable r = bitince;
+                      bitince = null;
+                      h.postDelayed(r, 800);
+                  }
+              }
+          }
+          EOF
+
+          cat > app/src/main/res/xml/accessibility_config.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:canRetrieveWindowContent="true"
+              android:description="@string/aciklama"
+              android:notificationTimeout="100" />
+          EOF
+
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="aciklama">WR Balon, oyundan önce arka plandaki uygulamaları durdurmak için yalnızca Ayarlar ekranındaki "Durmaya zorla" düğmesine ve onay düğmesine basar. Başka bir şey okumaz veya kaydetmez.</string>
+          </resources>
           EOF
 
           cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
