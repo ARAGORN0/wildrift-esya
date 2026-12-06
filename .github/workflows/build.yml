@@ -69,8 +69,8 @@ jobs:
                   applicationId 'com.wrbalon'
                   minSdk 26
                   targetSdk 34
-                  versionCode 18
-                  versionName '2.3.2'
+                  versionCode 19
+                  versionName '2.4'
               }
               signingConfigs {
                   debug {
@@ -189,6 +189,9 @@ jobs:
           import android.widget.TextView;
           import android.widget.Toast;
 
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
           import java.util.ArrayList;
           import java.util.Collections;
           import java.util.HashSet;
@@ -211,7 +214,7 @@ jobs:
 
               private SharedPreferences ayar;
               private FrameLayout govde;
-              private final TextView[] sekme = new TextView[4];
+              private final TextView[] sekme = new TextView[5];
               private final Handler h = new Handler(Looper.getMainLooper());
               private boolean oyunuAc = false;
               private static final String[] OYUN_PAKETLERI = {"com.riotgames.league.wildrift",
@@ -257,7 +260,7 @@ jobs:
               protected void onResume() {
                   super.onResume();
                   if (ayar.contains("dnd_onceki") && !BalonService.calisiyor) dndGeriAl();
-                  if (govde != null && (secili == 0 || secili == 2)) goster(secili);
+                  if (govde != null && (secili == 0 || secili == 2 || secili == 3)) goster(secili);
               }
 
               @Override
@@ -357,10 +360,10 @@ jobs:
                   LinearLayout satir = new LinearLayout(this);
                   satir.setOrientation(LinearLayout.HORIZONTAL);
                   satir.setBackgroundColor(PANEL);
-                  String[] adlar = {"BAŞLAT", "EŞYALAR", "OPTİMİZE", "AYARLAR"};
-                  for (int i = 0; i < 4; i++) {
+                  String[] adlar = {"BAŞLAT", "EŞYALAR", "REHBER", "OPTİMİZE", "AYARLAR"};
+                  for (int i = 0; i < 5; i++) {
                       final int k = i;
-                      TextView t = yazi(adlar[i], GRI, 11.5f, true);
+                      TextView t = yazi(adlar[i], GRI, 10.5f, true);
                       t.setGravity(Gravity.CENTER);
                       t.setLetterSpacing(0.05f);
                       t.setPadding(0, dp(14), 0, dp(14));
@@ -374,13 +377,13 @@ jobs:
 
               private void goster(int i) {
                   secili = i;
-                  for (int k = 0; k < 4; k++) {
+                  for (int k = 0; k < 5; k++) {
                       sekme[k].setTextColor(k == i ? ALTIN : GRI);
                       sekme[k].setBackgroundColor(k == i ? PANEL2 : PANEL);
                   }
                   govde.removeAllViews();
                   View v = i == 0 ? baslatSayfasi() : (i == 1 ? esyaSayfasi()
-                          : (i == 2 ? optimizeSayfasi() : ayarSayfasi()));
+                          : (i == 2 ? rehberSayfasi() : (i == 3 ? optimizeSayfasi() : ayarSayfasi())));
                   govde.addView(v, new FrameLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
               }
@@ -431,7 +434,7 @@ jobs:
                   boolean anahtar = !ayar.getString("gemini_key", "").trim().isEmpty();
                   k1.addView(durumSatiri("Gemini anahtarı",
                           anahtar ? "Kayıtlı" : "Yok (isteğe bağlı, yerel öneri çalışır)", anahtar,
-                          anahtar ? null : "EKLE", v -> goster(2)));
+                          anahtar ? null : "EKLE", v -> goster(4)));
                   int adet = Katalog.yukle(this).size();
                   k1.addView(durumSatiri("Eşya verisi",
                           adet > 0 ? adet + " eşya yüklü" : "Yok (wr_data.zip'i depoya yükle)", adet > 0,
@@ -447,13 +450,15 @@ jobs:
 
                   LinearLayout k2 = kart();
                   k2.addView(yazi("NASIL KULLANILIR", ALTIN, 12, true));
-                  k2.addView(yazi("1. Wild Rift'te skor tablosunu aç.\n"
-                          + "2. Balona uzun bas, ekran yakalanır (ya da balona dokunup \"Ekranı yakala\").\n"
+                  k2.addView(yazi("1. Maç yüklenirken kahramanlar görününce balona uzun bas: "
+                          + "seni tanır ve ilk build'i hemen önerir.\n"
+                          + "2. Oyunda skor tablosunu açıp balona uzun bas: rakip eşyalarına göre günceller.\n"
                           + "3. Balonun köşesinde nokta çıkınca dokun: turuncu bekliyor, yeşil hazır.\n"
-                          + "4. Rakip eşya ikonlarına dokunursan adı ve bilgisi açılır.\n"
-                          + "5. Balonu ve paneli başlığından tutup istediğin yere taşıyabilirsin.\n\n"
-                          + "İpucu: Hızlı ayarlar panelinde kalem simgesinden \"WR Balon\" kutucuğunu "
-                          + "ekleyerek oyundan çıkmadan başlatabilirsin.", ALTIN_ACIK, 13, false));
+                          + "4. Rakip eşya ikonlarına dokununca bilgisi açılır, tekrar dokununca kapanır.\n"
+                          + "5. Bir şey takılırsa panelde Sıfırla'ya bas (uzun basarsan tam yeniden başlatır).\n"
+                          + "6. REHBER sekmesi her önerinin nedenini ve kime karşı olduğunu anlatır.\n\n"
+                          + "İpucu: Hızlı ayarlar panelinde kalem simgesinden \"WR Balon\" "
+                          + "kutucuğunu ekleyerek oyundan çıkmadan başlatabilirsin.", ALTIN_ACIK, 13, false));
                   l.addView(k2, ustBosluk(16));
                   return sv;
               }
@@ -505,6 +510,350 @@ jobs:
                       oyunuAc = false;
                       Toast.makeText(this, "Ekran yakalama izni verilmedi", Toast.LENGTH_LONG).show();
                   }
+              }
+
+              // ------------------------------------------------------------ REHBER
+
+              private TextView chip(String t, int bg, int fg) {
+                  TextView c = yazi(t, fg, 12, true);
+                  c.setPadding(dp(10), dp(5), dp(10), dp(5));
+                  c.setBackground(cerceve(bg, bg, 12, 1));
+                  return c;
+              }
+
+              private View chipSatiri(List<String> adlar, String sen) {
+                  HorizontalScrollView hs = new HorizontalScrollView(this);
+                  hs.setHorizontalScrollBarEnabled(false);
+                  LinearLayout l = new LinearLayout(this);
+                  l.setOrientation(LinearLayout.HORIZONTAL);
+                  for (String a : adlar) {
+                      boolean ben = a.equals(sen);
+                      TextView c = chip(a, ben ? ALTIN : PANEL2, ben ? ARKA : ALTIN_ACIK);
+                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                              ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                      lp.rightMargin = dp(6);
+                      l.addView(c, lp);
+                  }
+                  hs.addView(l);
+                  return hs;
+              }
+
+              private int vurguRengi(Katalog.Item it) {
+                  if (it == null) return ALTIN;
+                  if (it.kat.contains("Çizme")) return 0xFF8FA0B3;
+                  if (it.kat.contains("Savunma")) return 0xFF4A90E2;
+                  if (it.kat.contains("Büyü")) return 0xFF9B59B6;
+                  if (it.kat.contains("Nişancı") || it.kat.contains("Dövüşçü")
+                          || it.kat.contains("Suikastçı")) {
+                      return 0xFFE67E22;
+                  }
+                  return ALTIN;
+              }
+
+              private String magazaYeri(Katalog.Item it) {
+                  if (it.tur.equals("C")) return "Çizme";
+                  if (it.tur.equals("D")) return "Destek başlangıç";
+                  return String.join(", ", it.kat) + " · " + Katalog.turAdi(it.tur);
+              }
+
+              private View planKarti(int sira, String ad, String karsi, String neden) {
+                  Katalog.Item it = Katalog.bul(this, ad);
+                  int renk = vurguRengi(it);
+                  LinearLayout kart = new LinearLayout(this);
+                  kart.setOrientation(LinearLayout.HORIZONTAL);
+                  kart.setPadding(dp(10), dp(10), dp(10), dp(10));
+                  kart.setBackground(cerceve(PANEL, renk, 4, 1));
+
+                  TextView no = yazi(sira > 0 ? String.valueOf(sira) : "•", renk, 22, true);
+                  no.setGravity(Gravity.CENTER);
+                  kart.addView(no, new LinearLayout.LayoutParams(dp(26), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  ImageView iv = new ImageView(this);
+                  iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                  iv.setPadding(dp(2), dp(2), dp(2), dp(2));
+                  iv.setBackground(cerceve(0xFF0B1118, renk, 4, 1));
+                  if (it != null && it.ikon != null) iv.setImageBitmap(it.ikon);
+                  kart.addView(iv, new LinearLayout.LayoutParams(dp(54), dp(54)));
+
+                  LinearLayout metin = dikey();
+                  metin.setPadding(dp(10), 0, 0, 0);
+                  metin.addView(yazi(it != null ? it.ad : ad, ALTIN_ACIK, 15, true));
+                  if (it != null) {
+                      metin.addView(yazi(it.fiyat + " altın · Mağaza: " + magazaYeri(it), ALTIN, 11.5f, false));
+                  }
+                  if (neden != null && !neden.trim().isEmpty()) {
+                      TextView n = yazi("Neden: " + neden.trim(), ALTIN_ACIK, 12.5f, false);
+                      n.setPadding(0, dp(4), 0, 0);
+                      metin.addView(n);
+                  }
+                  if (karsi != null && !karsi.trim().isEmpty()) {
+                      TextView k = yazi("Kime karşı: " + karsi.trim(), TEAL, 12.5f, true);
+                      k.setPadding(0, dp(3), 0, 0);
+                      metin.addView(k);
+                  }
+                  kart.addView(metin, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  return kart;
+              }
+
+              private View hasarCubugu(double ap, double ad) {
+                  LinearLayout kap = dikey();
+                  double toplam = Math.max(0.1, ap + ad);
+                  int yuzde = (int) Math.round(ap * 100.0 / toplam);
+                  LinearLayout cubuk = new LinearLayout(this);
+                  cubuk.setOrientation(LinearLayout.HORIZONTAL);
+                  View a = new View(this);
+                  a.setBackgroundColor(0xFF9B59B6);
+                  View b = new View(this);
+                  b.setBackgroundColor(0xFFE67E22);
+                  cubuk.addView(a, new LinearLayout.LayoutParams(0, dp(12), (float) Math.max(0.05, ap)));
+                  cubuk.addView(b, new LinearLayout.LayoutParams(0, dp(12), (float) Math.max(0.05, ad)));
+                  kap.addView(cubuk);
+                  TextView t = yazi("Büyü hasarı ≈ %" + yuzde + "   ·   Fiziksel hasar ≈ %" + (100 - yuzde),
+                          GRI, 12, false);
+                  t.setPadding(0, dp(4), 0, 0);
+                  kap.addView(t);
+                  return kap;
+              }
+
+              private String mantikMetni(JSONObject p) {
+                  double ap = p.optDouble("ap");
+                  double ad = p.optDouble("ad");
+                  int tank = p.optInt("tank");
+                  int suik = p.optInt("suik");
+                  int iyi = p.optInt("iyi");
+                  String sinif = p.optString("sinif");
+                  StringBuilder sb = new StringBuilder();
+                  if (ap >= ad * 1.5 && ap >= 2) {
+                      sb.append("• Rakipte büyü hasarı ağır basıyor: büyü direnci öncelikli, çizmeyi de buna göre seç.\n");
+                  } else if (ad >= ap * 1.5 && ad >= 2) {
+                      sb.append("• Rakipte fiziksel hasar ağır basıyor: zırh öncelikli, çizmeyi de buna göre seç.\n");
+                  } else {
+                      sb.append("• Hasar karışık: tek bir direnç yerine ikisini dengeli tut, önce en çok vuran rakibe odaklan.\n");
+                  }
+                  if (tank >= 2) {
+                      sb.append("• Rakipte " + tank + " tank var: zırh/büyü delme ve yüzde hasar eşyaları değerli.\n");
+                  }
+                  if (suik >= 1) {
+                      sb.append("• Rakipte " + suik + " suikastçı var: kısa süre koruyan veya ölümden döndüren eşyalar işe yarar.\n");
+                  }
+                  if (iyi >= 1) {
+                      sb.append("• İyileşen rakip var: iyileşme azaltan eşya bir noktada şart.\n");
+                  }
+                  switch (sinif) {
+                      case "T":
+                          sb.append("• Tank olarak önce can ve direnç, hasar eşyaları sonra gelir.\n");
+                          break;
+                      case "F":
+                          sb.append("• Dövüşçü hem hasar hem dayanıklılık ister: çekirdek hasar eşyası + rakibe göre savunma.\n");
+                          break;
+                      case "A":
+                          sb.append("• Suikastçı hızlı hasar ve delme ister; yakalanırsan kurtarıcı eşya al.\n");
+                          break;
+                      case "C":
+                          sb.append("• Nişancı saldırı hızı ve kritik ister, ama ölmemek için bir kurtarıcı eşya şart.\n");
+                          break;
+                      case "S":
+                          sb.append("• Destek takıma fayda sağlayan eşyalar alır, hasarı önceliklendirme.\n");
+                          break;
+                      default:
+                          sb.append("• Büyücü büyü gücü ve yetenek hızı ister; yakalanma riskine karşı kurtarıcı eşya ekle.\n");
+                  }
+                  return sb.toString().trim();
+              }
+
+              private View dersKarti(String baslik, String metin, String ornek, int renk) {
+                  LinearLayout k = dikey();
+                  k.setPadding(dp(14), dp(12), dp(14), dp(14));
+                  k.setBackground(cerceve(PANEL, ALTIN_KOYU, 4, 1));
+                  LinearLayout ust = new LinearLayout(this);
+                  ust.setOrientation(LinearLayout.HORIZONTAL);
+                  ust.setGravity(Gravity.CENTER_VERTICAL);
+                  View bar = new View(this);
+                  bar.setBackgroundColor(renk);
+                  LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(4), dp(22));
+                  bp.rightMargin = dp(10);
+                  ust.addView(bar, bp);
+                  ust.addView(yazi(baslik, ALTIN_ACIK, 15, true),
+                          new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  Katalog.Item it = ornek == null ? null : Katalog.bul(this, ornek);
+                  if (it != null && it.ikon != null) {
+                      ImageView iv = new ImageView(this);
+                      iv.setImageBitmap(it.ikon);
+                      ust.addView(iv, new LinearLayout.LayoutParams(dp(34), dp(34)));
+                  }
+                  k.addView(ust);
+                  TextView m = yazi(metin, GRI, 12.5f, false);
+                  m.setPadding(0, dp(8), 0, 0);
+                  k.addView(m);
+                  if (it != null) {
+                      TextView o = yazi("Örnek eşya: " + it.ad, ALTIN, 11.5f, true);
+                      o.setPadding(0, dp(6), 0, 0);
+                      k.addView(o);
+                  }
+                  return k;
+              }
+
+              private View rehberSayfasi() {
+                  ScrollView sv = new ScrollView(this);
+                  LinearLayout l = dikey();
+                  l.setPadding(dp(16), dp(14), dp(16), dp(24));
+                  sv.addView(l);
+
+                  JSONObject j = null;
+                  try {
+                      String ham = ayar.getString("son_analiz", "");
+                      if (!ham.isEmpty()) j = new JSONObject(ham);
+                  } catch (Exception ignored) {
+                  }
+
+                  if (j == null) {
+                      LinearLayout k = kart();
+                      k.addView(yazi("HENÜZ ANALİZ YOK", ALTIN, 12, true));
+                      k.addView(yazi("Oyunda (yükleme ekranında ya da skor tablosunda) balona uzun bas. "
+                              + "Öneri gelince burada neden bu eşyaları aldığını ve kime karşı işe "
+                              + "yaradığını görsel olarak anlatırım.", ALTIN_ACIK, 13, false));
+                      l.addView(k);
+                  } else {
+                      try {
+                          long dk = (System.currentTimeMillis() - j.optLong("zaman")) / 60000;
+                          LinearLayout k0 = kart();
+                          k0.addView(yazi("SON ANALİZ", ALTIN, 12, true));
+                          String model = j.optString("model");
+                          k0.addView(yazi(j.optString("kaynak") + (model.isEmpty() ? "" : " · " + model)
+                                  + " · " + (dk < 1 ? "az önce" : dk + " dk önce")
+                                  + (j.optBoolean("yukleme") ? " · yükleme ekranı" : ""), GRI, 12, false));
+                          l.addView(k0);
+
+                          String sen = j.optString("ben");
+                          List<String> takim = new ArrayList<>();
+                          List<String> rakip = new ArrayList<>();
+                          JSONArray ta = j.optJSONArray("takim");
+                          JSONArray ra = j.optJSONArray("rakip");
+                          for (int i = 0; ta != null && i < ta.length(); i++) takim.add(ta.optString(i));
+                          for (int i = 0; ra != null && i < ra.length(); i++) rakip.add(ra.optString(i));
+                          LinearLayout k1 = kart();
+                          k1.addView(yazi("TAKIMLAR", ALTIN, 12, true));
+                          TextView t1 = yazi("Senin takımın" + (sen.isEmpty() ? "" : " (sen: " + sen + ")"),
+                                  GRI, 12, false);
+                          t1.setPadding(0, dp(6), 0, dp(4));
+                          k1.addView(t1);
+                          k1.addView(chipSatiri(takim, sen));
+                          TextView t2 = yazi("Rakipler", GRI, 12, false);
+                          t2.setPadding(0, dp(10), 0, dp(4));
+                          k1.addView(t2);
+                          k1.addView(chipSatiri(rakip, ""));
+                          l.addView(k1, ustBosluk(12));
+
+                          JSONObject p = j.optJSONObject("profil");
+                          if (p != null) {
+                              LinearLayout k2 = kart();
+                              k2.addView(yazi("RAKİP PROFİLİ", ALTIN, 12, true));
+                              View bar = hasarCubugu(p.optDouble("ap"), p.optDouble("ad"));
+                              k2.addView(bar, ustBosluk(8));
+                              LinearLayout cs = new LinearLayout(this);
+                              cs.setOrientation(LinearLayout.HORIZONTAL);
+                              cs.setPadding(0, dp(8), 0, 0);
+                              String[][] cipVeri = {{"Tank", String.valueOf(p.optInt("tank"))},
+                                      {"Suikastçı", String.valueOf(p.optInt("suik"))},
+                                      {"İyileşen", String.valueOf(p.optInt("iyi"))}};
+                              for (String[] c : cipVeri) {
+                                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                                          ViewGroup.LayoutParams.WRAP_CONTENT);
+                                  lp.rightMargin = dp(6);
+                                  cs.addView(chip(c[0] + ": " + c[1], PANEL2, ALTIN_ACIK), lp);
+                              }
+                              k2.addView(cs);
+                              l.addView(k2, ustBosluk(12));
+
+                              LinearLayout k3 = kart();
+                              k3.addView(yazi("NEDEN BU PLAN?", ALTIN, 12, true));
+                              TextView mt = yazi(mantikMetni(p), ALTIN_ACIK, 13, false);
+                              mt.setPadding(0, dp(6), 0, 0);
+                              k3.addView(mt);
+                              l.addView(k3, ustBosluk(12));
+                          }
+
+                          JSONArray b = j.optJSONArray("build");
+                          if (b != null && b.length() > 0) {
+                              TextView bh = yazi("ÖNERİLEN BUILD (SIRASIYLA)", ALTIN, 12, true);
+                              bh.setPadding(dp(2), dp(16), 0, dp(6));
+                              l.addView(bh);
+                              for (int i = 0; i < b.length(); i++) {
+                                  JSONObject o = b.getJSONObject(i);
+                                  l.addView(planKarti(i + 1, o.optString("item"), o.optString("karsi"),
+                                          o.optString("neden")), ustBosluk(8));
+                              }
+                          }
+                          JSONArray alt = j.optJSONArray("alt");
+                          if (alt != null && alt.length() > 0) {
+                              TextView ah = yazi("ALTERNATİFLER", ALTIN, 12, true);
+                              ah.setPadding(dp(2), dp(16), 0, dp(6));
+                              l.addView(ah);
+                              for (int i = 0; i < alt.length(); i++) {
+                                  JSONObject o = alt.getJSONObject(i);
+                                  l.addView(planKarti(0, o.optString("item"), o.optString("karsi"),
+                                          o.optString("neden")), ustBosluk(8));
+                              }
+                          }
+                          JSONArray ip = j.optJSONArray("ipucu");
+                          if (ip != null && ip.length() > 0) {
+                              LinearLayout k4 = kart();
+                              k4.addView(yazi("İPUÇLARI", ALTIN, 12, true));
+                              for (int i = 0; i < ip.length(); i++) {
+                                  TextView t = yazi("• " + ip.optString(i), ALTIN_ACIK, 13, false);
+                                  t.setPadding(0, dp(6), 0, 0);
+                                  k4.addView(t);
+                              }
+                              l.addView(k4, ustBosluk(12));
+                          }
+                      } catch (Exception e) {
+                          LinearLayout k = kart();
+                          k.addView(yazi("Analiz okunamadı, yeni bir yakalama yap.", ALTIN_ACIK, 13, false));
+                          l.addView(k, ustBosluk(12));
+                      }
+                  }
+
+                  TextView dh = yazi("KISA DERS: EŞYA MANTIĞI", ALTIN, 12, true);
+                  dh.setPadding(dp(2), dp(22), 0, dp(6));
+                  l.addView(dh);
+                  l.addView(yazi("Genel oyun bilgisi. Sayılar Wild Rift'te biraz farklı olabilir, mantık aynıdır.",
+                          GRI, 11.5f, false));
+                  l.addView(dersKarti("Zırh ve büyü direnci",
+                          "Zırh fiziksel hasarı, büyü direnci büyü hasarını azaltır. Gelen hasar kabaca "
+                                  + "100 / (100 + direnç) ile çarpılır: 100 direnç yaklaşık yarı hasar demektir. "
+                                  + "Rakip ağırlıklı hangi hasarı veriyorsa o direnci al.",
+                          "Donmuş Yürek", 0xFF4A90E2), ustBosluk(8));
+                  l.addView(dersKarti("Delme: zırh ve büyü azaltma",
+                          "Rakibin direncinin bir kısmını yok sayar. Rakipte çok tank ve direnç varsa hasarını "
+                                  + "çok artırır, direnç yoksa boşa gider. Önce rakiplerin ne aldığına bak.",
+                          "Kara Balta", 0xFFE67E22), ustBosluk(8));
+                  l.addView(dersKarti("İyileşme azaltma",
+                          "Rakibin iyileşmesini ve can çalmasını azaltır. Soraka, Vladimir, Warwick gibi "
+                                  + "iyileşen kahramanlara karşı ya da rakip eşyalarında can çalma görünce al.",
+                          "Çivili Zırh", 0xFFE74C3C), ustBosluk(8));
+                  l.addView(dersKarti("Can çalma",
+                          "Vurdukça can kazandırır. Uzun dövüşlerde ve birebirde güçlü, kısa patlama "
+                                  + "savaşlarında etkisi azdır.",
+                          "Kanasusamış", 0xFFC0392B), ustBosluk(8));
+                  l.addView(dersKarti("Yetenek hızı",
+                          "Yeteneklerinin bekleme süresini kısaltır. Yeteneğe dayalı kahramanlarda (büyücü, "
+                                  + "tank, destek) hasar ve kontrol sıklığını artırır.",
+                          "İlham Çemberi", 0xFF0AC8B9), ustBosluk(8));
+                  l.addView(dersKarti("Kurtarıcı eşyalar",
+                          "Kısa süre dokunulmaz yapar ya da ölünce yeniden doğurur. Rakipte suikastçı veya "
+                                  + "patlama hasarı varsa ve sen kolay yakalanıyorsan değerli.",
+                          "Zhonya’nın Kumsaati", 0xFF9B59B6), ustBosluk(8));
+                  l.addView(dersKarti("Çizme seçimi",
+                          "Çizmeyi rakibin hasar türüne göre seç: fiziksel ağırsa zırh çizmesi, büyü ağırsa "
+                                  + "büyü direnci çizmesi. Hasar odaklı kahramanlarda saldırı çizmeleri de olur.",
+                          "Merkür’ün Adımları", 0xFF8FA0B3), ustBosluk(8));
+                  l.addView(dersKarti("Build sırası nasıl düşünülür?",
+                          "1) Kahramanını güçlendiren çekirdek eşya. 2) Çizme. 3) Rakibe göre savunma ya da "
+                                  + "delme. 4) Durumuna göre kurtarıcı veya iyileşme azaltma. Geride kalıyorsan "
+                                  + "önce savunmayı öne al, öndeysen hasarı.",
+                          null, ALTIN), ustBosluk(8));
+                  return sv;
               }
 
               // ------------------------------------------------------------ OPTİMİZE
@@ -1164,7 +1513,7 @@ jobs:
 
                   LinearLayout k3 = kart();
                   k3.addView(yazi("HAKKINDA", ALTIN, 12, true));
-                  k3.addView(yazi("WR Balon 2.3\nEşya verisi: " + Katalog.yukle(this).size()
+                  k3.addView(yazi("WR Balon 2.4\nEşya verisi: " + Katalog.yukle(this).size()
                           + " Wild Rift eşyası", ALTIN_ACIK, 13, false));
                   l.addView(k3, ustBosluk(14));
                   return sv;
@@ -1372,6 +1721,14 @@ jobs:
               private ImageReader reader;
               private int rw, rh, rdpi;
               private boolean mesgul = false;
+              private boolean yuklemeModu = false;
+              private volatile int nesil = 0;
+              private Oneri sonAiOneri;
+              private String sonAiOzet = "";
+              private long sonAiZaman = 0;
+              private double sonAp, sonAd;
+              private int sonTank, sonSuik, sonIyi;
+              private String sonSinif = "", sonHasar = "";
               private TextRecognizer rec;
 
               private final Map<String, String[]> tablo = new LinkedHashMap<>();
@@ -1658,14 +2015,24 @@ jobs:
                   butonlar.setOrientation(LinearLayout.HORIZONTAL);
                   TextView yak = dugme("Ekranı yakala", 0xFF1E6FD9, true);
                   yak.setOnClickListener(v -> yakala());
+                  TextView sif = dugme("Sıfırla", 0xFFC8AA6E, false);
+                  sif.setOnClickListener(v -> sifirla(false));
+                  sif.setOnLongClickListener(v -> {
+                      sifirla(true);
+                      return true;
+                  });
                   TextView kap = dugme("Kapat", 0xFFD9534F, false);
                   kap.setOnClickListener(v -> stopSelf());
                   LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(
+                          0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f);
+                  l1.rightMargin = dp(6);
+                  LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(
                           0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f);
-                  l1.rightMargin = dp(8);
+                  l2.rightMargin = dp(6);
                   butonlar.addView(yak, l1);
+                  butonlar.addView(sif, l2);
                   butonlar.addView(kap, new LinearLayout.LayoutParams(
-                          0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                          0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f));
                   LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                   bl.topMargin = dp(8);
@@ -2025,6 +2392,11 @@ jobs:
                       }
                       final float sx = bmp.getWidth() / 2400f;
                       final float sy = bmp.getHeight() / 1080f;
+                      if (yuklemeEkraniMi(bmp, sx, sy)) {
+                          yuklemeAnaliz(bmp, sx, sy);
+                          return;
+                      }
+                      yuklemeModu = false;
                       sonBmp = bmp;
                       taniIs = new Thread(() -> {
                           try {
@@ -2096,27 +2468,34 @@ jobs:
 
               private void analizBitti(final String[] ad, final int ben) {
                   try {
-                      analizBitti2(ad, ben);
+                      analizBitti2(ad, ben, yuklemeModu);
                   } catch (Exception e) {
                       bitir("Hata: " + e);
                   }
               }
 
-              private void analizBitti2(final String[] ad, final int ben) {
-                  Pattern gecerli = Pattern.compile("[A-Za-z][A-Za-z' .&\\-]{2,}");
+              private void analizBitti2(final String[] ad, final int ben, final boolean yukleme) {
+                  Pattern gecerli = Pattern.compile("[A-Za-z][A-Za-z' .&\\-]{1,}");
                   int iyi = 0;
                   for (int i = 0; i < 10; i++) {
                       if (ad[i] == null) ad[i] = "";
-                      ad[i] = duzelt(ad[i]);
+                      if (!yukleme) ad[i] = duzelt(ad[i]);
                       if (gecerli.matcher(ad[i]).matches()) iyi++;
+                  }
+                  if (yukleme) {
+                      for (int i = 0; i < 10; i++) {
+                          if (ad[i].isEmpty()) ad[i] = "?";
+                      }
                   }
                   final String takim = liste(ad, 0, 5, ben);
                   final String rakip = liste(ad, 5, 10, -1);
                   final String ozet = "Takımın: " + takim + "\nRakipler: " + rakip;
                   sonRakip = Arrays.copyOfRange(ad, 5, 10);
 
-                  if (iyi < 8) {
-                      bitir("Skor tablosu net okunamadı. Skor tablosu açıkken tekrar yakala.\n\n" + ozet);
+                  if (iyi < (yukleme ? 6 : 8)) {
+                      bitir((yukleme ? "Yükleme ekranı net okunamadı. Kahramanlar görünürken tekrar yakala."
+                              : "Skor tablosu net okunamadı. Skor tablosu açıkken tekrar yakala.")
+                              + "\n\n" + ozet);
                       return;
                   }
                   if (ben < 0 || !gecerli.matcher(ad[ben]).matches()) {
@@ -2132,6 +2511,7 @@ jobs:
                       return;
                   }
                   final Oneri yerel = yedekOneri(benim, Arrays.copyOfRange(ad, 5, 10));
+                  analizKaydet(yerel, "Yerel", ad, ben);
 
                   SharedPreferences ayar = getSharedPreferences("ayar", MODE_PRIVATE);
                   final String anahtar = ayar.getString("gemini_key", "").trim();
@@ -2142,16 +2522,23 @@ jobs:
                   }
                   if (System.currentTimeMillis() < kotaBitis) {
                       long dk = (kotaBitis - System.currentTimeMillis()) / 60000 + 1;
-                      oneriCiz(ozet, yerel, "Gemini ücretsiz kotası dolu görünüyor, yaklaşık " + dk
-                              + " dk sonra tekrar denenecek. Yerel öneri gösteriliyor.");
+                      geriDonus(ozet, yerel, "Gemini ücretsiz kotası dolu görünüyor, yaklaşık " + dk
+                              + " dk sonra tekrar denenecek.");
                       mesgul = false;
                       return;
                   }
-                  oneriCiz(ozet, yerel, "Gemini'ye soruluyor… (şimdilik yerel öneri)", true);
+                  if (sonAiOneri != null) {
+                      long dkEski = (System.currentTimeMillis() - sonAiZaman) / 60000;
+                      oneriCiz(sonAiOzet, sonAiOneri, "Önceki Gemini önerisi (" + dkEski
+                              + " dk önce), yenisi bekleniyor…", true);
+                  } else {
+                      oneriCiz(ozet, yerel, "Gemini'ye soruluyor… (şimdilik yerel öneri)", true);
+                  }
 
                   final String istem = "Sen Wild Rift (League of Legends mobil) uzmanısın. Oyuncunun kahramanı: "
                           + benim + ". Takım arkadaşları: " + takim + ". Rakip takım: " + rakip + ".\n"
                           + "Bu rakip kadroya karşı " + benim + " için build öner.\n"
+                          + (yukleme ? "Oyun henüz başlamadı (yükleme ekranı), oyunun ilk build'ini planla.\n" : "")
                           + "Aşağıda oyunun güncel mağazasındaki eşyalar var (ad (fiyat; kategoriler): içerik). "
                           + "SADECE bu listeden seç ve adı birebir aynı yaz.\n"
                           + katalogMetni()
@@ -2165,6 +2552,7 @@ jobs:
                           + "işe yaramıyorsa boş bırak). "
                           + "ipucu: 2-3 madde (en tehlikeli rakip, nasıl oynanmalı).";
 
+                  final int n0 = nesil;
                   new Thread(() -> {
                       Oneri ai = null;
                       String hata = null;
@@ -2184,15 +2572,290 @@ jobs:
                       final Oneri aiF = ai;
                       final String hataF = hata;
                       h.post(() -> {
+                          if (n0 != nesil) return;
                           if (aiF != null) {
                               aiF.baslik = "GEMINI ÖNERİSİ";
+                              sonAiOneri = aiF;
+                              sonAiOzet = ozet;
+                              sonAiZaman = System.currentTimeMillis();
+                              analizKaydet(aiF, "Gemini", ad, ben);
                               oneriCiz(ozet, aiF, "model: " + sonModel);
                           } else {
-                              oneriCiz(ozet, yerel, hataF + ". Yerel öneri gösteriliyor.");
+                              geriDonus(ozet, yerel, hataF + ".");
                           }
                           mesgul = false;
                       });
                   }).start();
+              }
+
+              // ------------------------------------------------------------ yükleme ekranı
+
+              private static final float[] YUK_X = {445f, 753f, 1062f, 1370f, 1678f};
+              private static final String[][] ALIAS = {{"nunu", "nunuwillump"}, {"nunuvewillump", "nunuwillump"},
+                      {"willump", "nunuwillump"}, {"mundo", "drmundo"}, {"jarvan", "jarvaniv"},
+                      {"aurelion", "aurelionsol"}, {"tahm", "tahmkench"}, {"xin", "xinzhao"}};
+              private static final String[][] GOSTERIM = {{"aurelionsol", "Aurelion Sol"},
+                      {"drmundo", "Dr. Mundo"}, {"jarvaniv", "Jarvan IV"}, {"kaisa", "Kai'Sa"},
+                      {"khazix", "Kha'Zix"}, {"kogmaw", "Kog'Maw"}, {"leesin", "Lee Sin"},
+                      {"masteryi", "Master Yi"}, {"missfortune", "Miss Fortune"},
+                      {"nunuwillump", "Nunu & Willump"}, {"reksai", "Rek'Sai"},
+                      {"renataglasc", "Renata Glasc"}, {"tahmkench", "Tahm Kench"},
+                      {"twistedfate", "Twisted Fate"}, {"xinzhao", "Xin Zhao"}, {"velkoz", "Vel'Koz"},
+                      {"belveth", "Bel'Veth"}};
+
+              private boolean yuklemeEkraniMi(Bitmap bmp, float sx, float sy) {
+                  int adet = 0;
+                  int y = Math.min(bmp.getHeight() - 1, (int) (800 * sy));
+                  for (float x : YUK_X) {
+                      boolean var = false;
+                      for (int dx = -4; dx <= 4 && !var; dx++) {
+                          int px = (int) ((x + 1f + dx) * sx);
+                          if (px < 0 || px >= bmp.getWidth()) continue;
+                          int c = bmp.getPixel(px, y);
+                          if (Color.red(c) > 130 && Color.green(c) < 90 && Color.blue(c) < 100) var = true;
+                      }
+                      if (var) adet++;
+                  }
+                  return adet >= 4;
+              }
+
+              private Bitmap beyazMetin(Bitmap b) {
+                  int w = b.getWidth();
+                  int hh = b.getHeight();
+                  Bitmap ol = Bitmap.createScaledBitmap(b, w * 3, hh * 3, true);
+                  int ow = ol.getWidth();
+                  int oh = ol.getHeight();
+                  int[] px = new int[ow * oh];
+                  ol.getPixels(px, 0, ow, 0, 0, ow, oh);
+                  for (int i = 0; i < px.length; i++) {
+                      int c = px[i];
+                      boolean beyaz = Color.red(c) > 205 && Color.green(c) > 205 && Color.blue(c) > 205;
+                      px[i] = beyaz ? Color.BLACK : Color.WHITE;
+                  }
+                  Bitmap out = Bitmap.createBitmap(ow + 24, oh + 24, Bitmap.Config.ARGB_8888);
+                  out.eraseColor(Color.WHITE);
+                  out.setPixels(px, 0, ow, 12, 12, ow, oh);
+                  return out;
+              }
+
+              private int altinSkoru(Bitmap b) {
+                  int w = b.getWidth();
+                  int hh = b.getHeight();
+                  int[] px = new int[w * hh];
+                  b.getPixels(px, 0, w, 0, 0, w, hh);
+                  int altin = 0;
+                  int kirmizi = 0;
+                  for (int c : px) {
+                      int r = Color.red(c);
+                      int g = Color.green(c);
+                      int bl = Color.blue(c);
+                      if (r > 170 && r < 225 && g > 130 && g < 190 && bl < 90 && (r - g) > 15 && (r - g) < 65) {
+                          altin++;
+                      }
+                      if (r > 150 && g < 100 && bl < 110) kirmizi++;
+                  }
+                  return altin - 3 * kirmizi;
+              }
+
+              private String tabloAnahtar(String a) {
+                  for (String[] p : ALIAS) {
+                      if (p[0].equals(a)) return p[1];
+                  }
+                  if (tablo.containsKey(a)) return a;
+                  if (a.length() < 5) return null;
+                  int sinir = a.length() >= 9 ? 2 : 1;
+                  String en = null;
+                  int ed = 100;
+                  for (String key : tablo.keySet()) {
+                      if (Math.abs(key.length() - a.length()) > sinir) continue;
+                      int d = uzaklik(a, key);
+                      if (d < ed) {
+                          ed = d;
+                          en = key;
+                      }
+                  }
+                  return (en != null && ed <= sinir) ? en : null;
+              }
+
+              private String gosterAd(String key) {
+                  for (String[] p : GOSTERIM) {
+                      if (p[0].equals(key)) return p[1];
+                  }
+                  return key.substring(0, 1).toUpperCase(Locale.ROOT) + key.substring(1);
+              }
+
+              private String sampiyonBul(String text) {
+                  if (text == null) return "";
+                  anahtarBul("x");
+                  String[] kelimeler = text.replaceAll("[^\\p{L}' &\\-]", " ").split("\\s+");
+                  List<String> tok = new ArrayList<>();
+                  for (String k : kelimeler) {
+                      String n = norm(k);
+                      if (!n.isEmpty()) tok.add(n);
+                  }
+                  String bulunan = "";
+                  for (int i = 0; i < tok.size(); i++) {
+                      String bir = tok.get(i);
+                      String iki = i + 1 < tok.size() ? bir + tok.get(i + 1) : null;
+                      String uc = iki != null && i + 2 < tok.size() ? iki + tok.get(i + 2) : null;
+                      String[] adaylar = {uc, iki, bir};
+                      for (String a : adaylar) {
+                          if (a == null || a.length() < 2) continue;
+                          String k = tabloAnahtar(a);
+                          if (k != null) {
+                              bulunan = k;
+                              break;
+                          }
+                      }
+                  }
+                  return bulunan.isEmpty() ? "" : gosterAd(bulunan);
+              }
+
+              private void yuklemeAnaliz(final Bitmap bmp, final float sx, final float sy) {
+                  yuklemeModu = true;
+                  rakipEsyaId = new String[5][6];
+                  rakipZayifId = null;
+                  sonEnId = null;
+                  sonSkor = null;
+                  sonBmp = bmp;
+                  final Bitmap[] kirp = new Bitmap[10];
+                  int[] skor = new int[5];
+                  for (int i = 0; i < 5; i++) {
+                      float x0 = YUK_X[i] + 2f;
+                      float x1 = YUK_X[i] + 274f;
+                      kirp[i] = kes(bmp, x0, 296f, x1, 372f, sx, sy);
+                      kirp[5 + i] = kes(bmp, x0, 846f, x1, 912f, sx, sy);
+                      skor[i] = altinSkoru(kes(bmp, x0 + 2f, 372f, x1, 398f, sx, sy));
+                  }
+                  int en = 0;
+                  for (int i = 1; i < 5; i++) {
+                      if (skor[i] > skor[en]) en = i;
+                  }
+                  final int ben = skor[en] >= 5 ? en : -1;
+
+                  if (rec == null) {
+                      rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+                  }
+                  final String[] ad = new String[10];
+                  final int[] kalan = {10};
+                  for (int k = 0; k < 10; k++) {
+                      final int kk = k;
+                      rec.process(InputImage.fromBitmap(beyazMetin(kirp[k]), 0))
+                              .addOnSuccessListener(sonuc -> {
+                                  ad[kk] = sampiyonBul(sonuc.getText());
+                              })
+                              .addOnFailureListener(hata -> {
+                                  ad[kk] = "";
+                              })
+                              .addOnCompleteListener(bitti -> {
+                                  kalan[0]--;
+                                  if (kalan[0] == 0) analizBitti(ad, ben);
+                              });
+                  }
+              }
+
+              // ------------------------------------------------------------ sıfırlama ve kayıt
+
+              private void sifirla(boolean tam) {
+                  h.removeCallbacksAndMessages(null);
+                  nesil++;
+                  mesgul = false;
+                  sonHata = null;
+                  kotaBitis = 0;
+                  try {
+                      if (rec != null) rec.close();
+                  } catch (Exception ignored) {
+                  }
+                  rec = null;
+                  if (tam) {
+                      tamYenidenBaslat();
+                      return;
+                  }
+                  try {
+                      if (vd != null) vd.setSurface(null);
+                      if (reader != null) reader.close();
+                      DisplayMetrics dm = olcu();
+                      rw = dm.widthPixels;
+                      rh = dm.heightPixels;
+                      rdpi = dm.densityDpi;
+                      reader = ImageReader.newInstance(rw, rh, PixelFormat.RGBA_8888, 2);
+                      if (vd != null) vd.resize(rw, rh, rdpi);
+                  } catch (Exception e) {
+                      Toast.makeText(this, "Sıfırlanamadı, tam yeniden başlatılıyor", Toast.LENGTH_LONG).show();
+                      tamYenidenBaslat();
+                      return;
+                  }
+                  if (bubble != null) bubble.setVisibility(View.VISIBLE);
+                  rozetAyarla(0);
+                  gosterMetin("Sıfırlandı. Yeniden yakalayabilirsin.", 0);
+                  Toast.makeText(this, "Sıfırlandı", Toast.LENGTH_SHORT).show();
+              }
+
+              private void tamYenidenBaslat() {
+                  try {
+                      Intent i = new Intent(this, MainActivity.class);
+                      i.putExtra("otomatik", true);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                              | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                      startActivity(i);
+                  } catch (Exception ignored) {
+                  }
+                  kapat();
+              }
+
+              private void geriDonus(String ozet, Oneri yerel, String not) {
+                  if (sonAiOneri != null) {
+                      oneriCiz(sonAiOzet, sonAiOneri, not + " Önceki Gemini önerisi gösteriliyor.");
+                  } else {
+                      oneriCiz(ozet, yerel, not + " Yerel öneri gösteriliyor.");
+                  }
+              }
+
+              private JSONArray oneriDizi(List<String[]> l) throws Exception {
+                  JSONArray a = new JSONArray();
+                  for (String[] e : l) {
+                      Esya x = esyaBul(e[0]);
+                      JSONObject o = new JSONObject();
+                      o.put("item", x != null ? x.ad : e[0]);
+                      o.put("karsi", e[1]);
+                      o.put("neden", e[2]);
+                      a.put(o);
+                  }
+                  return a;
+              }
+
+              private void analizKaydet(Oneri o, String kaynak, String[] ad, int ben) {
+                  try {
+                      JSONObject j = new JSONObject();
+                      j.put("zaman", System.currentTimeMillis());
+                      j.put("kaynak", kaynak);
+                      j.put("model", sonModel == null ? "" : sonModel);
+                      j.put("yukleme", yuklemeModu);
+                      j.put("ben", ben >= 0 ? ad[ben] : "");
+                      JSONArray t = new JSONArray();
+                      JSONArray r = new JSONArray();
+                      for (int i = 0; i < 5; i++) t.put(ad[i]);
+                      for (int i = 5; i < 10; i++) r.put(ad[i]);
+                      j.put("takim", t);
+                      j.put("rakip", r);
+                      JSONObject p = new JSONObject();
+                      p.put("ap", sonAp);
+                      p.put("ad", sonAd);
+                      p.put("tank", sonTank);
+                      p.put("suik", sonSuik);
+                      p.put("iyi", sonIyi);
+                      p.put("sinif", sonSinif);
+                      p.put("hasar", sonHasar);
+                      j.put("profil", p);
+                      j.put("build", oneriDizi(o.build));
+                      j.put("alt", oneriDizi(o.alt));
+                      JSONArray ip = new JSONArray();
+                      for (String s : o.ipucu) ip.put(s);
+                      j.put("ipucu", ip);
+                      getSharedPreferences("ayar", MODE_PRIVATE).edit()
+                              .putString("son_analiz", j.toString()).apply();
+                  } catch (Exception ignored) {
+                  }
               }
 
               private String kisaMetin(String govde) {
@@ -2753,7 +3416,7 @@ jobs:
               }
 
               private void rakipEsyaBolumu() {
-                  if (sonRakip == null || rakipEsyaId == null) return;
+                  if (sonRakip == null || rakipEsyaId == null || yuklemeModu) return;
                   icerik.addView(bolum("RAKİP EŞYALARI (DENEYSEL OKUMA)"));
                   icerik.addView(metinView("İkona dokun: eşya bilgisi açılır. Soluk ikonlar emin olmadığı eşleşmeler.",
                           0xFF6B7785, 10.5f, false));
@@ -3036,6 +3699,14 @@ jobs:
                   if (esyaBul(bot) == null || yokMu(bot)) bot = "Ionian Boots of Lucidity";
                   if (esyaBul(bot) == null || yokMu(bot)) bot = null;
 
+                  sonAp = ap;
+                  sonAd = ad;
+                  sonTank = tank;
+                  sonSuik = suik;
+                  sonIyi = iyi;
+                  sonSinif = cls;
+                  sonHasar = dmg;
+
                   Oneri o = new Oneri();
                   o.baslik = "YEREL ÖNERİ (AI'SIZ)";
                   if (bot != null) {
@@ -3220,6 +3891,15 @@ jobs:
                   }
                   if (!liste.isEmpty()) onbellek = liste;
                   return liste;
+              }
+
+              static Item bul(Context c, String ad) {
+                  String n = norm(ad);
+                  if (n.length() < 3) return null;
+                  for (Item it : yukle(c)) {
+                      if (norm(it.ad).equals(n)) return it;
+                  }
+                  return null;
               }
 
               static String norm(String s) {
