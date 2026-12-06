@@ -105,7 +105,7 @@ public class BalonService extends Service {
 
     // anahtar:hasar(P fiziksel, M büyü, X karışık):sınıf(T tank, F dövüşçü, M büyücü, A suikastçı, C nişancı, S destek)
     private static final String TABLO =
-            "aatrox:P:F,ahri:M:M,akali:M:A,akshan:P:C,alistar:M:T,amumu:M:T,annie:M:M,ashe:P:C,"
+            "chogath:M:T,zac:M:T,taliyah:M:M,taric:M:T,udyr:X:F,malzahar:M:M,neeko:M:M,quinn:P:C,sejuani:M:T,shaco:P:A,aatrox:P:F,ahri:M:M,akali:M:A,akshan:P:C,alistar:M:T,amumu:M:T,annie:M:M,ashe:P:C,"
             + "aurelionsol:M:M,belveth:P:F,blitzcrank:M:T,brand:M:M,braum:P:T,caitlyn:P:C,camille:P:F,"
             + "corki:X:C,darius:P:F,diana:M:A,drmundo:X:T,draven:P:C,ekko:M:A,elise:M:A,evelynn:M:A,"
             + "ezreal:X:C,fiddlesticks:M:M,fiora:P:F,fizz:M:A,galio:M:T,gangplank:P:F,garen:P:F,"
@@ -1070,7 +1070,7 @@ public class BalonService extends Service {
     private static final String[][] ALIAS = {{"nunu", "nunuwillump"}, {"nunuvewillump", "nunuwillump"},
             {"willump", "nunuwillump"}, {"mundo", "drmundo"}, {"jarvan", "jarvaniv"},
             {"aurelion", "aurelionsol"}, {"tahm", "tahmkench"}, {"xin", "xinzhao"}};
-    private static final String[][] GOSTERIM = {{"aurelionsol", "Aurelion Sol"},
+    private static final String[][] GOSTERIM = {{"aurelionsol", "Aurelion Sol"}, {"chogath", "Cho'Gath"},
             {"drmundo", "Dr. Mundo"}, {"jarvaniv", "Jarvan IV"}, {"kaisa", "Kai'Sa"},
             {"khazix", "Kha'Zix"}, {"kogmaw", "Kog'Maw"}, {"leesin", "Lee Sin"},
             {"masteryi", "Master Yi"}, {"missfortune", "Miss Fortune"},
@@ -1105,7 +1105,7 @@ public class BalonService extends Service {
         ol.getPixels(px, 0, ow, 0, 0, ow, oh);
         for (int i = 0; i < px.length; i++) {
             int c = px[i];
-            boolean beyaz = Color.red(c) > 205 && Color.green(c) > 205 && Color.blue(c) > 205;
+            boolean beyaz = Color.red(c) > 190 && Color.green(c) > 190 && Color.blue(c) > 190;
             px[i] = beyaz ? Color.BLACK : Color.WHITE;
         }
         Bitmap out = Bitmap.createBitmap(ow + 24, oh + 24, Bitmap.Config.ARGB_8888);
@@ -1163,28 +1163,8 @@ public class BalonService extends Service {
     private String sampiyonBul(String text) {
         if (text == null) return "";
         anahtarBul("x");
-        String[] kelimeler = text.replaceAll("[^\\p{L}' &\\-]", " ").split("\\s+");
-        List<String> tok = new ArrayList<>();
-        for (String k : kelimeler) {
-            String n = norm(k);
-            if (!n.isEmpty()) tok.add(n);
-        }
-        String bulunan = "";
-        for (int i = 0; i < tok.size(); i++) {
-            String bir = tok.get(i);
-            String iki = i + 1 < tok.size() ? bir + tok.get(i + 1) : null;
-            String uc = iki != null && i + 2 < tok.size() ? iki + tok.get(i + 2) : null;
-            String[] adaylar = {uc, iki, bir};
-            for (String a : adaylar) {
-                if (a == null || a.length() < 2) continue;
-                String k = tabloAnahtar(a);
-                if (k != null) {
-                    bulunan = k;
-                    break;
-                }
-            }
-        }
-        return bulunan.isEmpty() ? "" : gosterAd(bulunan);
+        String k = AdEslestir.bul(text, tablo.keySet(), ALIAS);
+        return k == null ? "" : gosterAd(k);
     }
 
     private void yuklemeAnaliz(final Bitmap bmp, final float sx, final float sy) {
@@ -1216,7 +1196,8 @@ public class BalonService extends Service {
         final int[] kalan = {10};
         for (int k = 0; k < 10; k++) {
             final int kk = k;
-            rec.process(InputImage.fromBitmap(beyazMetin(kirp[k]), 0))
+            final Bitmap kr = kirp[k];
+            rec.process(InputImage.fromBitmap(beyazMetin(kr), 0))
                     .addOnSuccessListener(sonuc -> {
                         ad[kk] = sampiyonBul(sonuc.getText());
                     })
@@ -1224,10 +1205,25 @@ public class BalonService extends Service {
                         ad[kk] = "";
                     })
                     .addOnCompleteListener(bitti -> {
-                        kalan[0]--;
-                        if (kalan[0] == 0) analizBitti(ad, ben);
+                        if (ad[kk] != null && !ad[kk].isEmpty()) {
+                            yukBitir(ad, kalan, ben);
+                            return;
+                        }
+                        rec.process(InputImage.fromBitmap(onIsle(kr), 0))
+                                .addOnSuccessListener(sonuc2 -> {
+                                    ad[kk] = sampiyonBul(sonuc2.getText());
+                                })
+                                .addOnFailureListener(hata2 -> {
+                                    ad[kk] = "";
+                                })
+                                .addOnCompleteListener(bitti2 -> yukBitir(ad, kalan, ben));
                     });
         }
+    }
+
+    private void yukBitir(String[] ad, int[] kalan, int ben) {
+        kalan[0]--;
+        if (kalan[0] == 0) analizBitti(ad, ben);
     }
 
     // ------------------------------------------------------------ sıfırlama ve kayıt
