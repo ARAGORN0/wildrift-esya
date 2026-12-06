@@ -42,6 +42,13 @@ final class AdEslestir {
         String enAnahtar = null;
         int enSon = -1;
         int enUzun = 0;
+        // 0) İki harflik adlar (Vi): metindeki bir kelimenin tamamı olmalı
+        for (String key : anahtarlar) {
+            if (key.length() != 2) continue;
+            for (String t : metin.split("[^\\p{L}0-9]+")) {
+                if (norm(t).equals(key)) return key;
+            }
+        }
         // 1) Tam eşleşme: metnin içinde geçen en sondaki (en uzun) ad
         for (int pas = 0; pas < 2; pas++) {
             int sayi = pas == 0 ? anahtarlar.size() : alias.length;

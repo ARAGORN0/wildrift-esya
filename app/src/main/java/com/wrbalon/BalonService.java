@@ -191,7 +191,6 @@ public class BalonService extends Service {
     private LinearLayout icerik;
     private WindowManager.LayoutParams bp, pp;
     private final Handler h = new Handler(Looper.getMainLooper());
-    private Sayac sayac;
 
     private MediaProjection proj;
     private VirtualDisplay vd;
@@ -487,9 +486,6 @@ public class BalonService extends Service {
         LinearLayout.LayoutParams svp = new LinearLayout.LayoutParams(dp(320), kayHeight);
         svp.topMargin = dp(6);
         panel.addView(sv, svp);
-        if (sayac != null) sayac.durdur();
-        sayac = new Sayac(this, h, this::sayacUyari);
-        panel.addView(sayac.gorunum());
 
         LinearLayout butonlar = new LinearLayout(this);
         butonlar.setOrientation(LinearLayout.HORIZONTAL);
@@ -533,14 +529,6 @@ public class BalonService extends Service {
             } catch (Exception ignored) {
             }
         }).start();
-    }
-
-    private void sayacUyari(String mesaj) {
-        try {
-            Toast.makeText(this, mesaj, Toast.LENGTH_LONG).show();
-        } catch (Exception ignored) {
-        }
-        if (panel == null || panel.getVisibility() != View.VISIBLE) rozetAyarla(0xFF0AC8B9);
     }
 
     private void birlikteGuncelle(int ox, int oy) {
@@ -2223,7 +2211,6 @@ public class BalonService extends Service {
     @Override
     public void onDestroy() {
         calisiyor = false;
-        if (sayac != null) sayac.durdur();
         h.removeCallbacks(guvenlik);
         sonBmp = null;
         try {
