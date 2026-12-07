@@ -58,4 +58,24 @@ final class Gecmis {
             return false;
         }
     }
+
+    /** Ölüm özetlerini son analize ve geçmişteki ilk kayda işler. */
+    static synchronized void olumYaz(SharedPreferences sp, JSONArray olum) {
+        try {
+            SharedPreferences.Editor ed = sp.edit();
+            String son = sp.getString("son_analiz", "");
+            if (!son.isEmpty()) {
+                JSONObject j = new JSONObject(son);
+                j.put("olum", olum);
+                ed.putString("son_analiz", j.toString());
+            }
+            JSONArray g = oku(sp);
+            if (g.length() > 0) {
+                g.getJSONObject(0).put("olum", olum);
+                ed.putString("gecmis", g.toString());
+            }
+            ed.apply();
+        } catch (Exception ignored) {
+        }
+    }
 }

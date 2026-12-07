@@ -643,6 +643,39 @@ public class MainActivity extends Activity {
             }
             l.addView(k4, ustBosluk(12));
         }
+    
+        JSONArray ol = j.optJSONArray("olum");
+        if (ol != null && ol.length() > 0) {
+            TextView oh = yazi("ÖLÜM ÖZETLERİ (" + ol.length() + ")", ALTIN, 12, true);
+            oh.setPadding(dp(2), dp(18), 0, dp(6));
+            l.addView(oh);
+            LinearLayout ok = kart();
+            double f = 0, bu = 0, g = 0;
+            for (int i = 0; i < ol.length(); i++) {
+                JSONObject o = ol.optJSONObject(i);
+                if (o == null) continue;
+                f += o.optInt("fiz");
+                bu += o.optInt("buyu");
+                g += o.optInt("gercek");
+                TextView t = yazi((i + 1) + ". ölüm: fiziksel " + o.optInt("fiz") + " · büyü "
+                        + o.optInt("buyu") + " · gerçek " + o.optInt("gercek")
+                        + " (toplam " + o.optInt("toplam") + ")", GRI, 12.5f, false);
+                t.setPadding(0, dp(2), 0, dp(2));
+                ok.addView(t);
+            }
+            double top = f + bu + g;
+            if (top > 0) {
+                TextView t = yazi("Toplam dağılım: fiziksel %" + Math.round(100 * f / top)
+                        + " · büyü %" + Math.round(100 * bu / top)
+                        + " · gerçek %" + Math.round(100 * g / top), ALTIN_ACIK, 13, true);
+                t.setPadding(0, dp(6), 0, 0);
+                ok.addView(t);
+                TextView tv = yazi(OlumOku.tavsiye(ol), TEAL, 12.5f, false);
+                tv.setPadding(0, dp(4), 0, 0);
+                ok.addView(tv);
+            }
+            l.addView(ok, ustBosluk(8));
+        }
     }
 
     private void gecmisBolumu(LinearLayout l) {

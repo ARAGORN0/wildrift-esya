@@ -872,6 +872,47 @@ public class BalonService extends Service {
                 yuklemeAnaliz(bmp, sx, sy);
                 return;
             }
+            if (rec == null) {
+                rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+            }
+            Bitmap bas = kes(bmp, 270f, 120f, 700f, 185f, sx, sy);
+            rec.process(InputImage.fromBitmap(onIsle(bas), 0))
+                    .addOnSuccessListener(r -> {
+                        if (OlumOku.baslikMi(r.getText())) olumAnaliz(bmp, sx, sy);
+                        else analizDevam(bmp, sx, sy);
+                    })
+                    .addOnFailureListener(hata -> analizDevam(bmp, sx, sy));
+        } catch (Exception e) {
+            bitir("Analiz hatası: " + e);
+        }
+    }
+
+    private void olumAnaliz(Bitmap bmp, float sx, float sy) {
+        try {
+            Bitmap pan = kes(bmp, 300f, 360f, 900f, 870f, sx, sy);
+            Bitmap buyuk = Bitmap.createScaledBitmap(pan, pan.getWidth() * 2, pan.getHeight() * 2, true);
+            rec.process(InputImage.fromBitmap(buyuk, 0))
+                    .addOnSuccessListener(r -> {
+                        int[] v = OlumOku.coz(r.getText());
+                        if (v == null) {
+                            bitir("Ölüm özeti göründü ama hasar değerleri okunamadı. Tekrar yakala.");
+                            return;
+                        }
+                        SharedPreferences sp = getSharedPreferences("ayar", MODE_PRIVATE);
+                        OlumOku.ekle(sp, v);
+                        String t = OlumOku.ozet(v);
+                        String tv = OlumOku.tavsiye(OlumOku.oku(sp));
+                        bitir(t + (tv.isEmpty() ? "" : "\n\n" + tv)
+                                + "\n\nSonraki analiz bu ölümleri de hesaba katar.");
+                    })
+                    .addOnFailureListener(hata -> bitir("Ölüm özeti okunamadı: " + hata));
+        } catch (Exception e) {
+            bitir("Ölüm özeti hatası: " + e);
+        }
+    }
+
+    private void analizDevam(final Bitmap bmp, final float sx, final float sy) {
+        try {
             yuklemeModu = false;
             sonBmp = bmp;
             taniIs = new Thread(() -> {
@@ -1019,6 +1060,7 @@ public class BalonService extends Service {
                 + "SADECE bu listeden seç ve adı birebir aynı yaz.\n"
                 + katalogMetni()
                 + rakipEsyaMetni()
+                + OlumOku.istem(getSharedPreferences("ayar", MODE_PRIVATE))
                 + "Yanıtı SADECE şu JSON biçiminde ver, başka hiçbir şey yazma:\n"
                 + "{\"build\":[{\"item\":\"listedeki eşya adı\",\"karsi\":[\"işe yaradığı rakip\"],"
                 + "\"neden\":\"en çok 12 kelimelik Türkçe neden\"}],"
@@ -1169,6 +1211,7 @@ public class BalonService extends Service {
 
     private void yuklemeAnaliz(final Bitmap bmp, final float sx, final float sy) {
         yuklemeModu = true;
+        getSharedPreferences("ayar", MODE_PRIVATE).edit().remove("olum").apply();
         rakipEsyaId = new String[5][6];
         rakipZayifId = null;
         sonEnId = null;
@@ -1325,6 +1368,8 @@ public class BalonService extends Service {
             for (String s : o.ipucu) ip.put(s);
             j.put("ipucu", ip);
             SharedPreferences sp = getSharedPreferences("ayar", MODE_PRIVATE);
+            JSONArray ol = OlumOku.oku(sp);
+            if (ol.length() > 0) j.put("olum", ol);
             sp.edit().putString("son_analiz", j.toString()).apply();
             Gecmis.ekle(sp, j);
         } catch (Exception ignored) {
@@ -1768,6 +1813,40 @@ public class BalonService extends Service {
         return v;
     }
 
+    /** Boş slotlar çok sönük ve düzgündür (en parlak %5 piksel < ~45, sapma < ~10). */
+    private boolean slotDolu(Bitmap bmp, float cx, float cy, float sx, float sy) {
+        Bitmap k = kes(bmp, cx - 17f, cy - 17f, cx + 17f, cy + 17f, sx, sy);
+        int w = k.getWidth();
+        int h = k.getHeight();
+        int[] px = new int[w * h];
+        k.getPixels(px, 0, w, 0, 0, w, h);
+        int[] hist = new int[256];
+        double m = 0;
+        for (int c : px) {
+            int l = Math.round(0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c));
+            hist[Math.min(255, l)]++;
+            m += l;
+        }
+        m /= px.length;
+        double v = 0;
+        for (int c : px) {
+            double l = 0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c);
+            v += (l - m) * (l - m);
+        }
+        double sd = Math.sqrt(v / px.length);
+        int hedef = (int) (px.length * 0.05);
+        int say = 0;
+        int p95 = 0;
+        for (int l = 255; l >= 0; l--) {
+            say += hist[l];
+            if (say >= hedef) {
+                p95 = l;
+                break;
+            }
+        }
+        return p95 >= 60 && sd >= 12;
+    }
+
     private void esyaTani(Bitmap bmp, float sx, float sy) {
         String[][] sonuc = new String[5][6];
         String[][] enIdler = new String[5][6];
@@ -1783,6 +1862,7 @@ public class BalonService extends Service {
                     String enId = null;
                     float en = -1f;
                     boolean dolu = false;
+                    if (!slotDolu(bmp, icx, icy, sx, sy)) continue;
                     for (int oy : oft) {
                         for (int ox : oft) {
                             Bitmap slot = kes(bmp, icx - 23f + ox, icy - 23f + oy,
@@ -2114,6 +2194,11 @@ public class BalonService extends Service {
         }
         if (vamp >= 2) iyi++;
 
+        double[] op = OlumOku.pay(OlumOku.oku(getSharedPreferences("ayar", MODE_PRIVATE)));
+        if (op != null) {
+            ap += 3 * op[1];
+            ad += 3 * op[0];
+        }
         boolean apAgir = ap >= ad;
         List<String> cek = new ArrayList<>();
         String bot;
