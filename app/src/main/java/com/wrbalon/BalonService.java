@@ -878,24 +878,29 @@ public class BalonService extends Service {
             Bitmap bas = kes(bmp, 270f, 120f, 700f, 185f, sx, sy);
             rec.process(InputImage.fromBitmap(onIsle(bas), 0))
                     .addOnSuccessListener(r -> {
-                        if (OlumOku.baslikMi(r.getText())) olumAnaliz(bmp, sx, sy);
-                        else analizDevam(bmp, sx, sy);
+                        olumAnaliz(bmp, sx, sy, OlumOku.baslikMi(r.getText()));
                     })
-                    .addOnFailureListener(hata -> analizDevam(bmp, sx, sy));
+                    .addOnFailureListener(hata -> olumAnaliz(bmp, sx, sy, false));
         } catch (Exception e) {
             bitir("Analiz hatası: " + e);
         }
     }
 
-    private void olumAnaliz(Bitmap bmp, float sx, float sy) {
+    private void olumAnaliz(final Bitmap bmp, final float sx, final float sy, final boolean kesin) {
         try {
             Bitmap pan = kes(bmp, 300f, 360f, 900f, 870f, sx, sy);
             Bitmap buyuk = Bitmap.createScaledBitmap(pan, pan.getWidth() * 2, pan.getHeight() * 2, true);
             rec.process(InputImage.fromBitmap(buyuk, 0))
                     .addOnSuccessListener(r -> {
-                        int[] v = OlumOku.coz(r.getText());
-                        if (v == null) {
-                            bitir("Ölüm özeti göründü ama hasar değerleri okunamadı. Tekrar yakala.");
+                        String ham = r.getText();
+                        int[] v = OlumOku.coz(ham);
+                        boolean hasarYazisi = OlumOku.katla(ham).contains("hasar");
+                        if (v == null || !(kesin || hasarYazisi)) {
+                            if (kesin) {
+                                bitir("Ölüm özeti göründü ama hasar değerleri okunamadı. Tekrar yakala.");
+                            } else {
+                                analizDevam(bmp, sx, sy);
+                            }
                             return;
                         }
                         SharedPreferences sp = getSharedPreferences("ayar", MODE_PRIVATE);
@@ -905,7 +910,10 @@ public class BalonService extends Service {
                         bitir(t + (tv.isEmpty() ? "" : "\n\n" + tv)
                                 + "\n\nSonraki analiz bu ölümleri de hesaba katar.");
                     })
-                    .addOnFailureListener(hata -> bitir("Ölüm özeti okunamadı: " + hata));
+                    .addOnFailureListener(hata -> {
+                        if (kesin) bitir("Ölüm özeti okunamadı: " + hata);
+                        else analizDevam(bmp, sx, sy);
+                    });
         } catch (Exception e) {
             bitir("Ölüm özeti hatası: " + e);
         }
