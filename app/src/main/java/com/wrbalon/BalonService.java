@@ -1324,8 +1324,9 @@ public class BalonService extends Service {
             JSONArray ip = new JSONArray();
             for (String s : o.ipucu) ip.put(s);
             j.put("ipucu", ip);
-            getSharedPreferences("ayar", MODE_PRIVATE).edit()
-                    .putString("son_analiz", j.toString()).apply();
+            SharedPreferences sp = getSharedPreferences("ayar", MODE_PRIVATE);
+            sp.edit().putString("son_analiz", j.toString()).apply();
+            Gecmis.ekle(sp, j);
         } catch (Exception ignored) {
         }
     }
@@ -2201,6 +2202,9 @@ public class BalonService extends Service {
             o.ipucu.add("Rakip eşyaları (deneysel okuma): " + zirhEsya + " zırh, " + mrEsya
                     + " büyü direnci, " + vamp + " can çalma eşyası.");
         }
+        if (zirhEsya >= 3) o.ipucu.add("UYARI: Rakipte çok zırh eşyası (" + zirhEsya + "), zırh delme al.");
+        if (mrEsya >= 3) o.ipucu.add("UYARI: Rakipte çok büyü direnci (" + mrEsya + "), büyü delme al.");
+        if (vamp >= 2) o.ipucu.add("UYARI: Rakipte can çalma eşyası (" + vamp + "), ağır yaralama al.");
         if (suik > 0) o.ipucu.add("Rakipte " + suik + " suikastçı var, tek başına dolaşma.");
         if (iyi > 0) o.ipucu.add("İyileşen rakip var, iyileşme azaltan eşya önemli.");
         if (bk == null) o.ipucu.add("Kahramanın tabloda yok, genel dövüşçü build'i gösterildi.");

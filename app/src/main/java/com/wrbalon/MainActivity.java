@@ -433,6 +433,11 @@ public class MainActivity extends Activity {
         if (it != null) {
             metin.addView(yazi(it.fiyat + " altın · Mağaza: " + magazaYeri(it), ALTIN, 11.5f, false));
         }
+        if (it != null && it.icerik != null && !it.icerik.trim().isEmpty()) {
+            TextView v = yazi(it.icerik.trim(), GRI, 11.5f, false);
+            v.setPadding(0, dp(4), 0, 0);
+            metin.addView(v);
+        }
         if (neden != null && !neden.trim().isEmpty()) {
             TextView n = yazi("Neden: " + neden.trim(), ALTIN_ACIK, 12.5f, false);
             n.setPadding(0, dp(4), 0, 0);
@@ -545,6 +550,157 @@ public class MainActivity extends Activity {
         return k;
     }
 
+    private void analizCiz(LinearLayout l, JSONObject j) throws Exception {
+        long dk = (System.currentTimeMillis() - j.optLong("zaman")) / 60000;
+        LinearLayout k0 = kart();
+        k0.addView(yazi("SON ANALİZ", ALTIN, 12, true));
+        String model = j.optString("model");
+        k0.addView(yazi(j.optString("kaynak") + (model.isEmpty() ? "" : " · " + model)
+                + " · " + (dk < 1 ? "az önce" : dk + " dk önce")
+                + (j.optBoolean("yukleme") ? " · yükleme ekranı" : ""), GRI, 12, false));
+        l.addView(k0);
+
+        String sen = j.optString("ben");
+        List<String> takim = new ArrayList<>();
+        List<String> rakip = new ArrayList<>();
+        JSONArray ta = j.optJSONArray("takim");
+        JSONArray ra = j.optJSONArray("rakip");
+        for (int i = 0; ta != null && i < ta.length(); i++) takim.add(ta.optString(i));
+        for (int i = 0; ra != null && i < ra.length(); i++) rakip.add(ra.optString(i));
+        LinearLayout k1 = kart();
+        k1.addView(yazi("TAKIMLAR", ALTIN, 12, true));
+        TextView t1 = yazi("Senin takımın" + (sen.isEmpty() ? "" : " (sen: " + sen + ")"),
+                GRI, 12, false);
+        t1.setPadding(0, dp(6), 0, dp(4));
+        k1.addView(t1);
+        k1.addView(chipSatiri(takim, sen));
+        TextView t2 = yazi("Rakipler", GRI, 12, false);
+        t2.setPadding(0, dp(10), 0, dp(4));
+        k1.addView(t2);
+        k1.addView(chipSatiri(rakip, ""));
+        l.addView(k1, ustBosluk(12));
+
+        JSONObject p = j.optJSONObject("profil");
+        if (p != null) {
+            LinearLayout k2 = kart();
+            k2.addView(yazi("RAKİP PROFİLİ", ALTIN, 12, true));
+            View bar = hasarCubugu(p.optDouble("ap"), p.optDouble("ad"));
+            k2.addView(bar, ustBosluk(8));
+            LinearLayout cs = new LinearLayout(this);
+            cs.setOrientation(LinearLayout.HORIZONTAL);
+            cs.setPadding(0, dp(8), 0, 0);
+            String[][] cipVeri = {{"Tank", String.valueOf(p.optInt("tank"))},
+                    {"Suikastçı", String.valueOf(p.optInt("suik"))},
+                    {"İyileşen", String.valueOf(p.optInt("iyi"))}};
+            for (String[] c : cipVeri) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.rightMargin = dp(6);
+                cs.addView(chip(c[0] + ": " + c[1], PANEL2, ALTIN_ACIK), lp);
+            }
+            k2.addView(cs);
+            l.addView(k2, ustBosluk(12));
+
+            LinearLayout k3 = kart();
+            k3.addView(yazi("NEDEN BU PLAN?", ALTIN, 12, true));
+            TextView mt = yazi(mantikMetni(p), ALTIN_ACIK, 13, false);
+            mt.setPadding(0, dp(6), 0, 0);
+            k3.addView(mt);
+            l.addView(k3, ustBosluk(12));
+        }
+
+        JSONArray b = j.optJSONArray("build");
+        if (b != null && b.length() > 0) {
+            TextView bh = yazi("ÖNERİLEN BUILD (SIRASIYLA)", ALTIN, 12, true);
+            bh.setPadding(dp(2), dp(16), 0, dp(6));
+            l.addView(bh);
+            for (int i = 0; i < b.length(); i++) {
+                JSONObject o = b.getJSONObject(i);
+                l.addView(planKarti(i + 1, o.optString("item"), o.optString("karsi"),
+                        o.optString("neden")), ustBosluk(8));
+            }
+        }
+        JSONArray alt = j.optJSONArray("alt");
+        if (alt != null && alt.length() > 0) {
+            TextView ah = yazi("ALTERNATİFLER", ALTIN, 12, true);
+            ah.setPadding(dp(2), dp(16), 0, dp(6));
+            l.addView(ah);
+            for (int i = 0; i < alt.length(); i++) {
+                JSONObject o = alt.getJSONObject(i);
+                l.addView(planKarti(0, o.optString("item"), o.optString("karsi"),
+                        o.optString("neden")), ustBosluk(8));
+            }
+        }
+        JSONArray ip = j.optJSONArray("ipucu");
+        if (ip != null && ip.length() > 0) {
+            LinearLayout k4 = kart();
+            k4.addView(yazi("İPUÇLARI", ALTIN, 12, true));
+            for (int i = 0; i < ip.length(); i++) {
+                TextView t = yazi("• " + ip.optString(i), ALTIN_ACIK, 13, false);
+                t.setPadding(0, dp(6), 0, 0);
+                k4.addView(t);
+            }
+            l.addView(k4, ustBosluk(12));
+        }
+    }
+
+    private void gecmisBolumu(LinearLayout l) {
+        JSONArray g = Gecmis.oku(ayar);
+        if (g.length() == 0) return;
+        TextView gh = yazi("SON " + g.length() + " OYUN", ALTIN, 12, true);
+        gh.setPadding(dp(2), dp(22), 0, dp(6));
+        l.addView(gh);
+        for (int i = 0; i < g.length(); i++) {
+            final JSONObject o = g.optJSONObject(i);
+            if (o == null) continue;
+            long dk = (System.currentTimeMillis() - o.optLong("zaman")) / 60000;
+            String zaman = dk < 1 ? "az önce" : dk < 60 ? dk + " dk önce"
+                    : dk < 1440 ? (dk / 60) + " sa önce" : (dk / 1440) + " gün önce";
+            String sen = o.optString("ben");
+            StringBuilder rk = new StringBuilder();
+            JSONArray ra = o.optJSONArray("rakip");
+            for (int q = 0; ra != null && q < ra.length(); q++) {
+                if (q > 0) rk.append(", ");
+                rk.append(ra.optString(q));
+            }
+            LinearLayout satir = dikey();
+            satir.setPadding(dp(12), dp(10), dp(12), dp(10));
+            satir.setBackground(cerceve(PANEL, ALTIN_KOYU, 4, 1));
+            satir.addView(yazi((sen.isEmpty() ? "Oyun" : sen) + " · " + zaman
+                    + (o.optBoolean("yukleme") ? " · yükleme" : ""), ALTIN_ACIK, 14, true));
+            TextView rt = yazi("Rakip: " + rk, GRI, 12, false);
+            rt.setPadding(0, dp(3), 0, 0);
+            satir.addView(rt);
+            JSONArray b = o.optJSONArray("build");
+            if (b != null && b.length() > 0) {
+                StringBuilder bs = new StringBuilder();
+                for (int q = 0; q < b.length(); q++) {
+                    if (q > 0) bs.append(" › ");
+                    bs.append(b.optJSONObject(q).optString("item"));
+                }
+                TextView bt = yazi(bs.toString(), TEAL, 12, false);
+                bt.setPadding(0, dp(3), 0, 0);
+                satir.addView(bt);
+            }
+            satir.setOnClickListener(v -> {
+                try {
+                    ScrollView sv2 = new ScrollView(this);
+                    sv2.setBackgroundColor(ARKA);
+                    LinearLayout l2 = dikey();
+                    l2.setPadding(dp(14), dp(12), dp(14), dp(16));
+                    sv2.addView(l2);
+                    analizCiz(l2, o);
+                    new AlertDialog.Builder(this).setView(sv2)
+                            .setPositiveButton("Kapat", null).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "Kayıt açılamadı", Toast.LENGTH_SHORT).show();
+                }
+            });
+            l.addView(satir, ustBosluk(8));
+        }
+    }
+
     private View rehberSayfasi() {
         ScrollView sv = new ScrollView(this);
         LinearLayout l = dikey();
@@ -567,104 +723,15 @@ public class MainActivity extends Activity {
             l.addView(k);
         } else {
             try {
-                long dk = (System.currentTimeMillis() - j.optLong("zaman")) / 60000;
-                LinearLayout k0 = kart();
-                k0.addView(yazi("SON ANALİZ", ALTIN, 12, true));
-                String model = j.optString("model");
-                k0.addView(yazi(j.optString("kaynak") + (model.isEmpty() ? "" : " · " + model)
-                        + " · " + (dk < 1 ? "az önce" : dk + " dk önce")
-                        + (j.optBoolean("yukleme") ? " · yükleme ekranı" : ""), GRI, 12, false));
-                l.addView(k0);
-
-                String sen = j.optString("ben");
-                List<String> takim = new ArrayList<>();
-                List<String> rakip = new ArrayList<>();
-                JSONArray ta = j.optJSONArray("takim");
-                JSONArray ra = j.optJSONArray("rakip");
-                for (int i = 0; ta != null && i < ta.length(); i++) takim.add(ta.optString(i));
-                for (int i = 0; ra != null && i < ra.length(); i++) rakip.add(ra.optString(i));
-                LinearLayout k1 = kart();
-                k1.addView(yazi("TAKIMLAR", ALTIN, 12, true));
-                TextView t1 = yazi("Senin takımın" + (sen.isEmpty() ? "" : " (sen: " + sen + ")"),
-                        GRI, 12, false);
-                t1.setPadding(0, dp(6), 0, dp(4));
-                k1.addView(t1);
-                k1.addView(chipSatiri(takim, sen));
-                TextView t2 = yazi("Rakipler", GRI, 12, false);
-                t2.setPadding(0, dp(10), 0, dp(4));
-                k1.addView(t2);
-                k1.addView(chipSatiri(rakip, ""));
-                l.addView(k1, ustBosluk(12));
-
-                JSONObject p = j.optJSONObject("profil");
-                if (p != null) {
-                    LinearLayout k2 = kart();
-                    k2.addView(yazi("RAKİP PROFİLİ", ALTIN, 12, true));
-                    View bar = hasarCubugu(p.optDouble("ap"), p.optDouble("ad"));
-                    k2.addView(bar, ustBosluk(8));
-                    LinearLayout cs = new LinearLayout(this);
-                    cs.setOrientation(LinearLayout.HORIZONTAL);
-                    cs.setPadding(0, dp(8), 0, 0);
-                    String[][] cipVeri = {{"Tank", String.valueOf(p.optInt("tank"))},
-                            {"Suikastçı", String.valueOf(p.optInt("suik"))},
-                            {"İyileşen", String.valueOf(p.optInt("iyi"))}};
-                    for (String[] c : cipVeri) {
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT);
-                        lp.rightMargin = dp(6);
-                        cs.addView(chip(c[0] + ": " + c[1], PANEL2, ALTIN_ACIK), lp);
-                    }
-                    k2.addView(cs);
-                    l.addView(k2, ustBosluk(12));
-
-                    LinearLayout k3 = kart();
-                    k3.addView(yazi("NEDEN BU PLAN?", ALTIN, 12, true));
-                    TextView mt = yazi(mantikMetni(p), ALTIN_ACIK, 13, false);
-                    mt.setPadding(0, dp(6), 0, 0);
-                    k3.addView(mt);
-                    l.addView(k3, ustBosluk(12));
-                }
-
-                JSONArray b = j.optJSONArray("build");
-                if (b != null && b.length() > 0) {
-                    TextView bh = yazi("ÖNERİLEN BUILD (SIRASIYLA)", ALTIN, 12, true);
-                    bh.setPadding(dp(2), dp(16), 0, dp(6));
-                    l.addView(bh);
-                    for (int i = 0; i < b.length(); i++) {
-                        JSONObject o = b.getJSONObject(i);
-                        l.addView(planKarti(i + 1, o.optString("item"), o.optString("karsi"),
-                                o.optString("neden")), ustBosluk(8));
-                    }
-                }
-                JSONArray alt = j.optJSONArray("alt");
-                if (alt != null && alt.length() > 0) {
-                    TextView ah = yazi("ALTERNATİFLER", ALTIN, 12, true);
-                    ah.setPadding(dp(2), dp(16), 0, dp(6));
-                    l.addView(ah);
-                    for (int i = 0; i < alt.length(); i++) {
-                        JSONObject o = alt.getJSONObject(i);
-                        l.addView(planKarti(0, o.optString("item"), o.optString("karsi"),
-                                o.optString("neden")), ustBosluk(8));
-                    }
-                }
-                JSONArray ip = j.optJSONArray("ipucu");
-                if (ip != null && ip.length() > 0) {
-                    LinearLayout k4 = kart();
-                    k4.addView(yazi("İPUÇLARI", ALTIN, 12, true));
-                    for (int i = 0; i < ip.length(); i++) {
-                        TextView t = yazi("• " + ip.optString(i), ALTIN_ACIK, 13, false);
-                        t.setPadding(0, dp(6), 0, 0);
-                        k4.addView(t);
-                    }
-                    l.addView(k4, ustBosluk(12));
-                }
+                analizCiz(l, j);
             } catch (Exception e) {
                 LinearLayout k = kart();
                 k.addView(yazi("Analiz okunamadı, yeni bir yakalama yap.", ALTIN_ACIK, 13, false));
                 l.addView(k, ustBosluk(12));
             }
         }
+
+        gecmisBolumu(l);
 
         TextView dh = yazi("KISA DERS: EŞYA MANTIĞI", ALTIN, 12, true);
         dh.setPadding(dp(2), dp(22), 0, dp(6));
