@@ -20,6 +20,23 @@ HATALAR = []
 DD = {"ver": None, "harita": {}}
 
 
+# Oyundaki Türkçe ad -> ikon listesindeki Türkçe ad (adlar farklı çevrildiği için elle eşleştirildi)
+ALIAS = {
+    "Siyahateş Meşalesi": "Kara Alev Meşalesi",
+    "Deneysel Hexzırh": "Deneysel Hextech Zırhı",
+    "Zırhezen Çizmeler": "Zırhkıran Çizmeler",
+    "Makber Çiçeği": "Mezarçiçeği",
+    "Yarık Gökyüzü": "Bölünmüş Gök",
+    "Okyanus Zıpkını": "Okyanusya Üç Dişlisi",
+    "Şafakperdesi": "Şafakörtüsü",
+    "Zaun Zincirkılıcı": "Kimyapunk Testere Kılıcı",
+    "Maceracının Pazubendi": "Arayıcı'nın Pazubendi",
+    "Savaş Beyinin Kanzırhı": "Derebeyi'nin Kanlı Zırhı",
+    "Kararma": "Tutulma",
+    "Habaset": "Kötülük",
+}
+
+
 def katla(s):
     t = (s or "").translate(str.maketrans("İIıŞşĞğÜüÖöÇçÂâÎîÛû", "iiissgguuoo" "ccaaiiuu"))
     return re.sub(r"[^a-z0-9]", "", t.lower())
@@ -103,6 +120,11 @@ def eslestir(items, kaynak):
     for it in items:
         n = katla(it["ad"])
         k = tr.get(n)
+        if k is None:
+            hedef = {katla(a): b for a, b in ALIAS.items()}.get(n)
+            h = tr.get(katla(hedef)) if hedef else None
+            if h is not None and h["tr"] not in kullanilan:
+                k = h
         if k is None:
             y = difflib.get_close_matches(n, anahtar, n=1, cutoff=0.88)
             k = tr[y[0]] if y else None
