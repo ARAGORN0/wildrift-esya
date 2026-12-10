@@ -59,7 +59,8 @@ jobs:
         continue-on-error: true
         run: |
           pip install pillow
-          python3 ikon_yenile.py
+          python3 ikon_yenile.py 2>&1 | tee ikon_rapor.txt
+          { echo '### Ikon raporu'; echo; sed 's/$/  /' ikon_rapor.txt; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: APK derle
         run: gradle assembleDebug --no-daemon --stacktrace
