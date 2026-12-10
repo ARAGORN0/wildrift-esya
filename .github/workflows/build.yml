@@ -11,6 +11,8 @@ on:
       - "settings.gradle"
       - "gradle.properties"
       - "wr_data.zip"
+      - "ikon_yenile.py"
+      - "ikon_url.json"
       - "proje.zip"
 
 permissions:
@@ -52,6 +54,12 @@ jobs:
           else
             echo "wr_data.zip bulunamadi"
           fi
+
+      - name: İkonları yenile (wiki'den yüksek kalite)
+        continue-on-error: true
+        run: |
+          pip install pillow
+          python3 ikon_yenile.py
 
       - name: APK derle
         run: gradle assembleDebug --no-daemon --stacktrace
