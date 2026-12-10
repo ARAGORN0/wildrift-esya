@@ -2,886 +2,1240 @@
 {
 "tr": "Kimyapunk Testere Kılıcı",
 "en": "Chempunk Chainsword",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f8/Chempunk_Chainsword_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f8/Chempunk_Chainsword_item.png",
+"fiyat": 2800,
+"nit": "+400 Azami Can, +45 Saldırı Gücü, +15 Yetenek Hızı"
 },
 {
 "tr": "Manaveren",
 "en": "Manamune",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/d/dd/Manamune_item_old2.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/d/dd/Manamune_item_old2.png",
+"fiyat": 2900,
+"nit": "+40 Saldırı Gücü, +500 Azami Mana, +15 Yetenek Hızı"
 },
 {
 "tr": "Muramana",
 "en": "Muramana",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/5/51/Muramana_item_old2.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/5/51/Muramana_item_old2.png",
+"fiyat": 0,
+"nit": "+40 Saldırı Gücü, +1200 Azami Mana, +15 Yetenek Hızı"
 },
 {
 "tr": "Tutulma",
 "en": "Eclipse",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/c/c2/Eclipse_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/c/c2/Eclipse_item.png",
+"fiyat": 3000,
+"nit": "+60 Saldırı Gücü, +20 Yetenek Hızı"
 },
 {
 "tr": "Bölünmüş Gök",
 "en": "Sundered Sky",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/4f/Sundered_Sky_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/4f/Sundered_Sky_item.png",
+"fiyat": 3000,
+"nit": "+350 Azami Can, +40 Saldırı Gücü, +15 Yetenek Hızı"
 },
 {
 "tr": "Deneysel Hextech Zırhı",
 "en": "Experimental Hexplate",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Experimental_Hexplate_item.png?3908f"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Experimental_Hexplate_item.png?3908f",
+"fiyat": 3000,
+"nit": "+400 Azami Can, +35 Saldırı Gücü, +20% Saldırı Hızı"
 },
 {
 "tr": "Malmortius'un Ağzı",
 "en": "Maw of Malmortius",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/14/Maw_of_Malmortius_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/14/Maw_of_Malmortius_item.png",
+"fiyat": 3000,
+"nit": "+55 Saldırı Gücü, +45 Büyü Direnci, +10 Yetenek Hızı"
 },
 {
 "tr": "Kara Balta",
 "en": "Black Cleaver",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/8/87/Black_Cleaver_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/8/87/Black_Cleaver_item.png",
+"fiyat": 3000,
+"nit": "+400 Azami Can, +40 Saldırı Gücü, +20 Yetenek Hızı"
 },
 {
 "tr": "Haşmetli Hydra",
 "en": "Titanic Hydra",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/2/22/Titanic_Hydra_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/2/22/Titanic_Hydra_item.png",
+"fiyat": 3000,
+"nit": "+450 Azami Can, +40 Saldırı Gücü"
 },
 {
 "tr": "Hızkesen",
 "en": "Stridebreaker",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Stridebreaker_item.png?7ad27"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Stridebreaker_item.png?7ad27",
+"fiyat": 3100,
+"nit": "+400 Azami Can, +40 Saldırı Gücü, +25% Saldırı Hızı"
 },
 {
 "tr": "Kaniçen",
 "en": "Goredrinker",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Goredrinker_WR_item.png/64px-Goredrinker_WR_item.png?c3fbf"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Goredrinker_WR_item.png/64px-Goredrinker_WR_item.png?c3fbf",
+"fiyat": 3100,
+"nit": "+400 Azami Can, +45 Saldırı Gücü, +15 Yetenek Hızı"
 },
 {
 "tr": "Cıva Yatağan",
 "en": "Mercurial Scimitar",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Mercurial_Scimitar_item.png/40px-Mercurial_Scimitar_item.png?29dbc"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Mercurial_Scimitar_item.png/40px-Mercurial_Scimitar_item.png?29dbc",
+"fiyat": 3100,
+"nit": "+45 Saldırı Gücü, +%12 Can Çalma, +40 Büyü Direnci"
 },
 {
 "tr": "Mahvolmuş Kralın Kılıcı",
 "en": "Blade of the Ruined King",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/11/Blade_of_the_Ruined_King_item_old2.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/11/Blade_of_the_Ruined_King_item_old2.png",
+"fiyat": 3100,
+"nit": "+40 Saldırı Gücü, +%35 Saldırı Hızı, +%12 Can Çalma"
 },
 {
 "tr": "Serylda'nın Garezi",
 "en": "Serylda's Grudge",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/c/cb/Serylda%27s_Grudge_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/c/cb/Serylda%27s_Grudge_item.png",
+"fiyat": 3100,
+"nit": "+50 Saldırı Gücü, +%35 Zırh Delme, +15 Yetenek Hızı"
 },
 {
 "tr": "Shojin'in Mızrağı",
 "en": "Spear of Shojin",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/1c/Spear_of_Shojin_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/1c/Spear_of_Shojin_item.png",
+"fiyat": 3100,
+"nit": "+450 Azami Can, +40 Saldırı Gücü"
 },
 {
 "tr": "Omurgakıran",
 "en": "Hullbreaker",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Hullbreaker_WR_item.png/64px-Hullbreaker_WR_item.png?c0db0"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Hullbreaker_WR_item.png/64px-Hullbreaker_WR_item.png?c0db0",
+"fiyat": 3100,
+"nit": "+400 Azami Can, +50 Saldırı Gücü"
 },
 {
 "tr": "Derebeyi'nin Kanlı Zırhı",
 "en": "Overlord's Bloodmail",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Overlord%27s_Bloodmail_item.png?a10db"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Overlord%27s_Bloodmail_item.png?a10db",
+"fiyat": 3200,
+"nit": "+450 Azami Can, +30 Saldırı Gücü"
 },
 {
 "tr": "Koruyucu Melek",
 "en": "Guardian Angel",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f4/Guardian_Angel_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f4/Guardian_Angel_item.png",
+"fiyat": 3200,
+"nit": "+45 Saldırı Gücü, +40 Zırh"
 },
 {
 "tr": "Kanasusamış",
 "en": "Bloodthirster",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/d/df/Bloodthirster_item_Unused.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/d/df/Bloodthirster_item_Unused.png",
+"fiyat": 3200,
+"nit": "+75 Saldırı Gücü, +%15 Can Çalma"
 },
 {
 "tr": "Sterak'ın Güvencesi",
 "en": "Sterak's Gage",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/9/9b/Sterak%27s_Gage_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/9/9b/Sterak%27s_Gage_item.png",
+"fiyat": 3200,
+"nit": "+400 Azami Can, +%20 Sıvışma"
 },
 {
 "tr": "Ölümün Dansı",
 "en": "Death's Dance",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/d/d9/Death%27s_Dance_item_old2.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/d/d9/Death%27s_Dance_item_old2.png",
+"fiyat": 3300,
+"nit": "+50 Saldırı Gücü, +45 Zırh, +15 Yetenek Hızı"
 },
 {
 "tr": "Üçlü Kuvvet",
 "en": "Trinity Force",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/3d/Trinity_Force_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/3d/Trinity_Force_item.png",
+"fiyat": 3333,
+"nit": "+333 Azami Can, +36 Saldırı Gücü, +%30 Saldırı Hızı, +15 Yetenek Hızı"
 },
 {
 "tr": "İlahsindiren",
 "en": "Divine Sunderer",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/35/Divine_Sunderer_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/35/Divine_Sunderer_item.png",
+"fiyat": 3300,
+"nit": "+425 Azami Can, +25 Saldırı Gücü, +25 Yetenek Hızı"
 },
 {
 "tr": "Yılan Dişi",
 "en": "Serpent's Fang",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/6/66/Serpent%27s_Fang_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/6/66/Serpent%27s_Fang_item.png",
+"fiyat": 2800,
+"nit": "+50 Saldırı Gücü, +10 Yetenek Hızı"
 },
 {
 "tr": "Youmuu'nun Hayaletkılıcı",
 "en": "Youmuu's Ghostblade",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/41/Youmuu%27s_Ghostblade_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/41/Youmuu%27s_Ghostblade_item.png",
+"fiyat": 2900,
+"nit": "+55 Saldırı Gücü, +15 Zırh Delme, +15 Yetenek Hızı, +%4 Hareket Hızı"
 },
 {
 "tr": "Draktharr'ın Gece Kılıcı",
 "en": "Duskblade of Draktharr",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/b/b7/Duskblade_of_Draktharr_WR_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/b/b7/Duskblade_of_Draktharr_WR_item.png",
+"fiyat": 3000,
+"nit": "+55 Saldırı Gücü, +10 Yetenek Hızı"
 },
 {
 "tr": "Gecenin Kıyısı",
 "en": "Edge of Night",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/6/69/Edge_of_Night_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/6/69/Edge_of_Night_item.png",
+"fiyat": 3000,
+"nit": "+250 Azami Can, +50 Saldırı Gücü"
 },
 {
 "tr": "Tahsildar",
 "en": "The Collector",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/9/91/The_Collector_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/9/91/The_Collector_item.png",
+"fiyat": 3000,
+"nit": "+50 Saldırı Gücü, +10 Zırh Delme, +%25 Kritik Vuruş İhtimali"
 },
 {
 "tr": "İblis Avcısı Oku",
 "en": "Fiendhunter Bolts",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/fiendhunter-bolts.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/fiendhunter-bolts.png",
+"fiyat": 2650,
+"nit": "+%25 Kritik Vuruş İhtimali, +%45 Saldırı Hızı, +%4 Hareket Hızı"
 },
 {
 "tr": "Bombardıman Topu",
 "en": "Rapid Firecannon",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/rapid-firecannon.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/rapid-firecannon.png",
+"fiyat": 2650,
+"nit": "+%25 Kritik Vuruş İhtimali, +%40 Saldırı Hızı, +%4 Hareket Hızı"
 },
 {
 "tr": "Runaan'ın Kasırgası",
 "en": "Runaan's Hurricane",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f5/Runaan%27s_Hurricane_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f5/Runaan%27s_Hurricane_item.png",
+"fiyat": 2650,
+"nit": "+%40 Saldırı Hızı, +%25 Kritik Vuruş İhtimali, +%4 Hareket Hızı"
 },
 {
 "tr": "Hayalet Dansçı",
 "en": "Phantom Dancer",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/c/ce/Phantom_Dancer_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/c/ce/Phantom_Dancer_item.png",
+"fiyat": 2650,
+"nit": "+%25 Kritik Vuruş İhtimali, +%40 Saldırı Hızı, +%7 Hareket Hızı"
 },
 {
 "tr": "Navori Seribıçakları",
 "en": "Navori Quickblades",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Navori_Quickblades_WR_item.png/80px-Navori_Quickblades_WR_item.png?30c29"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Navori_Quickblades_WR_item.png/80px-Navori_Quickblades_WR_item.png?30c29",
+"fiyat": 2650,
+"nit": "+%25 Kritik Vuruş İhtimali, +%40 Saldırı Hızı, +%4 Hareket Hızı"
 },
 {
 "tr": "Aklın Sonu",
 "en": "Wit's End",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/16/Wit%27s_End_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/16/Wit%27s_End_item.png",
+"fiyat": 2800,
+"nit": "+%50 Saldırı Hızı, +45 Büyü Direnci, +%20 Sıvışma"
 },
 {
 "tr": "Hexgörü C44",
 "en": "Hexoptics C44",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/hexoptics-c44.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/hexoptics-c44.png",
+"fiyat": 2900,
+"nit": "+55 Saldırı Gücü, +%25 Kritik Vuruş İhtimali"
 },
 {
 "tr": "Kraken Katili",
 "en": "Kraken Slayer",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Kraken_Slayer_item.png?fec7c"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Kraken_Slayer_item.png?fec7c",
+"fiyat": 2900,
+"nit": "+45 Saldırı Gücü, +%35 Saldırı Hızı, +%4 Hareket Hızı"
 },
 {
 "tr": "Nashor'un Dişi",
 "en": "Nashor's Tooth",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/16/Nashor%27s_Tooth_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/16/Nashor%27s_Tooth_item.png",
+"fiyat": 2900,
+"nit": "+%50 Saldırı Hızı, +80 Yetenek Gücü, +15 Yetenek Hızı"
 },
 {
 "tr": "Statik Hançer",
 "en": "Statikk Shiv",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/statikk-shiv.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/statikk-shiv.png",
+"fiyat": 2900,
+"nit": "+40 Saldırı Gücü, +%30 Saldırı Hızı, +40 Yetenek Gücü, +%4 Hareket Hızı"
 },
 {
 "tr": "Guinsoo'nun Hiddeti",
 "en": "Guinsoo's Rageblade",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/6/64/Guinsoo%27s_Rageblade_item_HD.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/6/64/Guinsoo%27s_Rageblade_item_HD.png",
+"fiyat": 3000,
+"nit": "+35 Saldırı Gücü, +%25 Saldırı Hızı, +30 Yetenek Gücü"
 },
 {
 "tr": "Fani Hatıratı",
 "en": "Mortal Reminder",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/c/cf/Mortal_Reminder_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/c/cf/Mortal_Reminder_item.png",
+"fiyat": 3000,
+"nit": "+35 Saldırı Gücü, +%30 Zırh Delme, +%25 Kritik Vuruş İhtimali"
 },
 {
 "tr": "Canbiçen",
 "en": "Essence Reaver",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images@main/wildrift/items/essence-reaver-old.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images@main/wildrift/items/essence-reaver-old.png",
+"fiyat": 3000,
+"nit": "+55 Saldırı Gücü, +%25 Kritik Vuruş İhtimali, +20 Yetenek Hızı"
 },
 {
 "tr": "Ölümsüz Kalkanyay",
 "en": "Immortal Shieldbow",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/immortal-shieldbow.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/immortal-shieldbow.png",
+"fiyat": 3000,
+"nit": "+55 Saldırı Gücü, +%25 Kritik Vuruş İhtimali"
 },
 {
 "tr": "Son Durak",
 "en": "Terminus",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/49/Terminus_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/49/Terminus_item.png",
+"fiyat": 3000,
+"nit": "+35 Saldırı Gücü, +%35 Saldırı Hızı"
 },
 {
 "tr": "Fırtınabiçen",
 "en": "Stormrazor",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/stormrazor.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/stormrazor.png",
+"fiyat": 3000,
+"nit": "+50 Saldırı Gücü, +%25 Kritik Vuruş İhtimali, +%20 Saldırı Hızı"
 },
 {
 "tr": "Yun Tal Yabanokları",
 "en": "Yun Tal Wildarrows",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/yun-tal-wildarrows.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/yun-tal-wildarrows.png",
+"fiyat": 3000,
+"nit": "+50 Saldırı Gücü, +%35 Saldırı Hızı"
 },
 {
 "tr": "Rüzgârın Hiddeti",
 "en": "Galeforce",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Galeforce_WR_item.png/64px-Galeforce_WR_item.png?cc757"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Galeforce_WR_item.png/64px-Galeforce_WR_item.png?cc757",
+"fiyat": 3100,
+"nit": "+60 Saldırı Gücü, +%25 Kritik Vuruş İhtimali, +%4 Hareket Hızı"
 },
 {
 "tr": "Dominik Efendi'nin Hürmetleri",
 "en": "Lord Dominik's Regard",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/19/Lord_Dominik%27s_Regards_item_old2.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/19/Lord_Dominik%27s_Regards_item_old2.png",
+"fiyat": 3300,
+"nit": "+35 Saldırı Gücü, +%35 Zırh Delme, +%25 Kritik Vuruş İhtimali"
 },
 {
 "tr": "Ebedi Kılıç",
 "en": "Infinity Edge",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/15/Infinity_Edge_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/15/Infinity_Edge_item.png",
+"fiyat": 3400,
+"nit": "+75 Saldırı Gücü, +%25 Kritik Vuruş İhtimali"
 },
 {
 "tr": "Fısıldayan Taç",
 "en": "Whispering Circlet",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/whispering-circlet.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/whispering-circlet.png",
+"fiyat": 2400,
+"nit": "+200 Azami Can, +500 Azami Mana, +%50 Mana Yenilenmesi, +%6 İyileştirme ve Kalkan Gücü"
 },
 {
 "tr": "Ezgi Diyademi",
 "en": "Diadem of Songs",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/diadem-of-songs.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/diadem-of-songs.png",
+"fiyat": 0,
+"nit": "+200 Azami Can, +1200 Azami Mana, +%50 Mana Yenilenmesi, +%6 İyileştirme ve Kalkan Gücü"
 },
 {
 "tr": "Kurtuluş",
 "en": "Redemption",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Redemption_WR_item.png/64px-Redemption_WR_item.png?1d330"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Redemption_WR_item.png/64px-Redemption_WR_item.png?1d330",
+"fiyat": 2450,
+"nit": "+40 Yetenek Gücü, +%50 Mana Yenilenmesi, +10 Yetenek Hızı, +%8 İyileştirme ve Kalkan Gücü"
 },
 {
 "tr": "İmparatorun Fermanı",
 "en": "Imperial Mandate",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/e/e0/Imperial_Mandate_WR_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/e/e0/Imperial_Mandate_WR_item.png",
+"fiyat": 2600,
+"nit": "+60 Yetenek Gücü, +%50 Mana Yenilenmesi, +20 Yetenek Hızı"
 },
 {
 "tr": "Okyanusya Üç Dişlisi",
 "en": "Oceanid's Trident",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/e/ec/Oceanid%27s_Trident_WR_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/e/ec/Oceanid%27s_Trident_WR_item.png",
+"fiyat": 2600,
+"nit": "+200 Azami Can, +80 Yetenek Gücü, +10 Yetenek Hızı"
 },
 {
 "tr": "Morellonomikon",
 "en": "Morellonomicon",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/7/7b/Morellonomicon_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/7/7b/Morellonomicon_item.png",
+"fiyat": 2550,
+"nit": "+300 Azami Can, +75 Yetenek Gücü, +15 Yetenek Hızı"
 },
 {
 "tr": "Hextech Füzekemer",
 "en": "Hextech Rocketbelt",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Hextech_Rocketbelt_item.png/40px-Hextech_Rocketbelt_item.png?32609"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Hextech_Rocketbelt_item.png/40px-Hextech_Rocketbelt_item.png?32609",
+"fiyat": 2650,
+"nit": "+300 Azami Can, +70 Yetenek Gücü, +20 Yetenek Hızı"
 },
 {
 "tr": "Rylai'nin Kristal Asası",
 "en": "Rylai's Crystal Scepter",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f2/Rylai%27s_Crystal_Scepter_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f2/Rylai%27s_Crystal_Scepter_item.png",
+"fiyat": 2700,
+"nit": "+350 Azami Can, +65 Yetenek Gücü"
 },
 {
 "tr": "Asırlık Sopa",
 "en": "Rod of Ages",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/7/76/Rod_of_Ages_WR_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/7/76/Rod_of_Ages_WR_item.png",
+"fiyat": 2600,
+"nit": "+350 Azami Can, +50 Yetenek Gücü, +400 Azami Mana"
 },
 {
 "tr": "Ufukgetiren",
 "en": "Horizon Focus",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/3b/Horizon_Focus_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/3b/Horizon_Focus_item.png",
+"fiyat": 2700,
+"nit": "+80 Yetenek Gücü, +25 Yetenek Hızı"
 },
 {
 "tr": "Kötülük",
 "en": "Malignance",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Malignance_item.png?21ed2"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Malignance_item.png?21ed2",
+"fiyat": 2700,
+"nit": "+90 Yetenek Gücü, +500 Azami Mana, +15 Yetenek Hızı"
 },
 {
 "tr": "Fırtınaşiddet",
 "en": "Stormsurge",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Stormsurge_WR_item.png/64px-Stormsurge_WR_item.png?ed5e8"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Stormsurge_WR_item.png/64px-Stormsurge_WR_item.png?ed5e8",
+"fiyat": 2800,
+"nit": "+90 Yetenek Gücü, +15 Büyü Nüfuzu, +%6 Hareket Hızı"
 },
 {
 "tr": "Kara Alev Meşalesi",
 "en": "Blackfire Torch",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Blackfire_Torch_WR_item.png/64px-Blackfire_Torch_WR_item.png?69bb7"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Blackfire_Torch_WR_item.png/64px-Blackfire_Torch_WR_item.png?69bb7",
+"fiyat": 2800,
+"nit": "+80 Yetenek Gücü, +500 Azami Mana, +20 Yetenek Hızı"
 },
 {
 "tr": "Luden'in Feryadı",
 "en": "Luden's Echo",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/1e/Luden%27s_Tempest_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/1e/Luden%27s_Tempest_item.png",
+"fiyat": 2800,
+"nit": "+100 Yetenek Gücü, +500 Azami Mana, +10 Yetenek Hızı"
 },
 {
 "tr": "Lich Boğan",
 "en": "Lich Bane",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/5/53/Lich_Bane_item_old2.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/5/53/Lich_Bane_item_old2.png",
+"fiyat": 2800,
+"nit": "+100 Yetenek Gücü, +10 Yetenek Hızı, +%6 Hareket Hızı"
 },
 {
 "tr": "Kanmektubu Laneti",
 "en": "Bloodletter's Curse",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Bloodletter%27s_Curse_item.png/40px-Bloodletter%27s_Curse_item.png?c79ca"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Bloodletter%27s_Curse_item.png/40px-Bloodletter%27s_Curse_item.png?c79ca",
+"fiyat": 2900,
+"nit": "+350 Azami Can, +65 Yetenek Gücü, +15 Yetenek Hızı"
 },
 {
 "tr": "Banshee'nin Duvağı",
 "en": "Banshee's Veil",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Banshee%27s_Veil_WR_item.png/64px-Banshee%27s_Veil_WR_item.png?4cf8b"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Banshee%27s_Veil_WR_item.png/64px-Banshee%27s_Veil_WR_item.png?4cf8b",
+"fiyat": 3000,
+"nit": "+105 Yetenek Gücü, +40 Büyü Direnci"
 },
 {
 "tr": "Hiçlik Değneği",
 "en": "Void Staff",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Void_Staff_item.png/40px-Void_Staff_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Void_Staff_item.png/40px-Void_Staff_item.png",
+"fiyat": 3000,
+"nit": "+95 Yetenek Gücü, +%40 Büyü Nüfuzu"
 },
 {
 "tr": "Mezarçiçeği",
 "en": "Cryptbloom",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Cryptbloom_item.png/40px-Cryptbloom_item.png?dc96d"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Cryptbloom_item.png/40px-Cryptbloom_item.png?dc96d",
+"fiyat": 3000,
+"nit": "+75 Yetenek Gücü, +%30 Büyü Nüfuzu, +20 Yetenek Hızı"
 },
 {
 "tr": "Liandry'nin Eziyeti",
 "en": "Liandry's Torment",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/2/2b/Liandry%27s_Anguish_item_old.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/2/2b/Liandry%27s_Anguish_item_old.png",
+"fiyat": 3000,
+"nit": "+300 Azami Can, +60 Yetenek Gücü"
 },
 {
 "tr": "Başmelek Asası",
 "en": "Archangel's Staff",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/47/Archangel%27s_Staff_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/47/Archangel%27s_Staff_item.png",
+"fiyat": 3000,
+"nit": "+60 Yetenek Gücü, +500 Azami Mana, +25 Yetenek Hızı"
 },
 {
 "tr": "Seraph'ın Şefkati",
 "en": "Seraph's Embrace",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/b/b9/Seraph%27s_Embrace_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/b/b9/Seraph%27s_Embrace_item.png",
+"fiyat": 0,
+"nit": "+60 Yetenek Gücü, +1200 Azami Mana, +25 Yetenek Hızı"
 },
 {
 "tr": "Kozmik Hızlandırıcı",
 "en": "Cosmic Drive",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/7/73/Cosmic_Drive_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/7/73/Cosmic_Drive_item.png",
+"fiyat": 3000,
+"nit": "+300 Azami Can, +70 Yetenek Gücü, +25 Yetenek Hızı, +%4 Hareket Hızı"
 },
 {
 "tr": "Gündüz ve Gece",
 "en": "Dusk and Dawn",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Dusk_and_Dawn_item.png/40px-Dusk_and_Dawn_item.png?be79a"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Dusk_and_Dawn_item.png/40px-Dusk_and_Dawn_item.png?be79a",
+"fiyat": 3100,
+"nit": "+300 Azami Can, +%20 Saldırı Hızı, +60 Yetenek Gücü, +20 Yetenek Hızı"
 },
 {
 "tr": "Ebedi Küre",
 "en": "Infinity Orb",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/b/bf/Infinity_Orb_WR_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/b/bf/Infinity_Orb_WR_item.png",
+"fiyat": 3100,
+"nit": "+110 Yetenek Gücü, +15 Büyü Nüfuzu"
 },
 {
 "tr": "Vadiyaran",
 "en": "Riftmaker",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f8/Riftmaker_WR_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/f/f8/Riftmaker_WR_item.png",
+"fiyat": 3100,
+"nit": "+350 Azami Can, +70 Yetenek Gücü, +15 Yetenek Hızı"
 },
 {
 "tr": "Zhonya'nın Kumsaati",
 "en": "Zhonya's Hourglass",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Zhonya%27s_Hourglass_item.png/40px-Zhonya%27s_Hourglass_item.png?8a884"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Zhonya%27s_Hourglass_item.png/40px-Zhonya%27s_Hourglass_item.png?8a884",
+"fiyat": 3300,
+"nit": "+40 Zırh, +110 Yetenek Gücü"
 },
 {
 "tr": "Rabadon'un Şapkası",
 "en": "Rabadon's Deathcap",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/37/Rabadon%27s_Deathcap_item_old2.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/37/Rabadon%27s_Deathcap_item_old2.png",
+"fiyat": 3400,
+"nit": "+130 Yetenek Gücü"
 },
 {
 "tr": "Cehennem Maskesi",
 "en": "Abyssal Mask",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/30/Abyssal_Mask_WR_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/3/30/Abyssal_Mask_WR_item.png",
+"fiyat": 2400,
+"nit": "+350 Azami Can, +45 Büyü Direnci, +10 Yetenek Hızı"
 },
 {
 "tr": "Zeke'nin Ahengi",
 "en": "Zeke's Convergence",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Zeke%27s_Convergence_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Zeke%27s_Convergence_item.png",
+"fiyat": 2400,
+"nit": "+300 Azami Can, +25 Zırh, +25 Büyü Direnci, +10 Yetenek Hızı"
 },
 {
 "tr": "Yordle Tuzağı",
 "en": "Yordle Trap",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Yordle_Trap_WR_item.png/80px-Yordle_Trap_WR_item.png?13fad"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Yordle_Trap_WR_item.png/80px-Yordle_Trap_WR_item.png?13fad",
+"fiyat": 2400,
+"nit": "+200 Azami Can, +20 Zırh, +20 Büyü Direnci, +15 Yetenek Hızı"
 },
 {
 "tr": "Şövalyenin Adağı",
 "en": "Knight's Vow",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Knight%27s_Vow_item.png?5a5a0"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Knight%27s_Vow_item.png?5a5a0",
+"fiyat": 2450,
+"nit": "+200 Azami Can, +%100 Can Yenilenmesi, +40 Zırh, +10 Yetenek Hızı"
 },
 {
 "tr": "Donmuş Yürek",
 "en": "Frozen Heart",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Frozen_Heart_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Frozen_Heart_item.png",
+"fiyat": 2550,
+"nit": "+80 Zırh, +400 Azami Mana, +20 Yetenek Hızı"
 },
 {
 "tr": "Mucizevi Merhamet Örtüsü",
 "en": "Mantle of the Twelfth Hour",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Mantle_of_the_Twelfth_Hour_WR_item.png/80px-Mantle_of_the_Twelfth_Hour_WR_item.png?23017"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Mantle_of_the_Twelfth_Hour_WR_item.png/80px-Mantle_of_the_Twelfth_Hour_WR_item.png?23017",
+"fiyat": 2550,
+"nit": "+600 Azami Can, +20 Yetenek Hızı"
 },
 {
 "tr": "Demir Solari'nin Broşu",
 "en": "Locket of the Iron Solari",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Locket_of_the_Iron_Solari_item.png/40px-Locket_of_the_Iron_Solari_item.png?25e7b"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Locket_of_the_Iron_Solari_item.png/40px-Locket_of_the_Iron_Solari_item.png?25e7b",
+"fiyat": 2500,
+"nit": "+300 Azami Can, +30 Zırh, +30 Büyü Direnci, +10 Yetenek Hızı"
 },
 {
 "tr": "Yaklaşan Kış",
 "en": "Winter's Approach",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Winter%27s_Approach_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Winter%27s_Approach_item.png",
+"fiyat": 2600,
+"nit": "+500 Azami Can, +500 Azami Mana, +15 Yetenek Hızı"
 },
 {
 "tr": "Son Kış",
 "en": "Fimbulwinter",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Fimbulwinter_WR_item.png/80px-Fimbulwinter_WR_item.png?ff71d"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Fimbulwinter_WR_item.png/80px-Fimbulwinter_WR_item.png?ff71d",
+"fiyat": 0,
+"nit": "+500 Azami Can, +1200 Azami Mana, +15 Yetenek Hızı"
 },
 {
 "tr": "Erdem Işığı",
 "en": "Radiant Virtue",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Radiant_Virtue_item.png?e0b64"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Radiant_Virtue_item.png?e0b64",
+"fiyat": 2650,
+"nit": "+300 Azami Can, +30 Zırh, +30 Büyü Direnci, +10 Yetenek Hızı"
 },
 {
 "tr": "Çivili Zırh",
 "en": "Thornmail",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Thornmail_WR_item.png/80px-Thornmail_WR_item.png?b771e"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Thornmail_WR_item.png/80px-Thornmail_WR_item.png?b771e",
+"fiyat": 2850,
+"nit": "+200 Azami Can, +75 Zırh"
 },
 {
 "tr": "Şafakörtüsü",
 "en": "Dawnshroud",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Dawnshroud_WR_item.png/80px-Dawnshroud_WR_item.png?0cdd7"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Dawnshroud_WR_item.png/80px-Dawnshroud_WR_item.png?0cdd7",
+"fiyat": 2700,
+"nit": "+250 Azami Can, +50 Zırh, +30 Büyü Direnci"
 },
 {
 "tr": "Oyuk İhtişam",
 "en": "Hollow Radiance",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/e/e7/Hollow_Radiance_item_HD.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/e/e7/Hollow_Radiance_item_HD.png",
+"fiyat": 2800,
+"nit": "+400 Azami Can, +40 Büyü Direnci, +15 Yetenek Hızı"
 },
 {
 "tr": "Randuin'in Alâmeti",
 "en": "Randuin's Omen",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/0/08/Randuin%27s_Omen_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/0/08/Randuin%27s_Omen_item.png",
+"fiyat": 2800,
+"nit": "+400 Azami Can, +75 Zırh"
 },
 {
 "tr": "Ölü Adamın Zırhı",
 "en": "Dead Man's Plate",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/1e/Dead_Man%27s_Plate_item_old2.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/1/1e/Dead_Man%27s_Plate_item_old2.png",
+"fiyat": 2800,
+"nit": "+350 Azami Can, +70 Zırh, +%4 Hareket Hızı"
 },
 {
 "tr": "Doğanın Kudreti",
 "en": "Force of Nature",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Force_of_Nature_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Force_of_Nature_item.png",
+"fiyat": 2800,
+"nit": "+400 Azami Can, +60 Büyü Direnci, +%5 Hareket Hızı"
 },
 {
 "tr": "Çelik Yürek",
 "en": "Heartsteel",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Heartsteel_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Heartsteel_item.png",
+"fiyat": 3000,
+"nit": "+700 Azami Can, +%150 Can Yenilenmesi, +20 Yetenek Hızı"
 },
 {
 "tr": "Kutluyas Rukern",
 "en": "Kaenic Rookern",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Kaenic_Rookern_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Kaenic_Rookern_item.png",
+"fiyat": 2800,
+"nit": "+350 Azami Can, +%100 Can Yenilenmesi, +85 Büyü Direnci"
 },
 {
 "tr": "Warmog'un Zırhı",
 "en": "Warmog's Armor",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/9/9f/Warmog%27s_Armor_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/9/9f/Warmog%27s_Armor_item.png",
+"fiyat": 2850,
+"nit": "+700 Azami Can, +%100 Can Yenilenmesi, +20 Yetenek Hızı"
 },
 {
 "tr": "Gargoyl Taşzırhı",
 "en": "Gargoyle Stoneplate",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Gargoyle_Stoneplate_item.png/40px-Gargoyle_Stoneplate_item.png?29656"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Gargoyle_Stoneplate_item.png/40px-Gargoyle_Stoneplate_item.png?29656",
+"fiyat": 2900,
+"nit": "+200 Azami Can, +45 Zırh, +45 Büyü Direnci, +10 Yetenek Hızı"
 },
 {
 "tr": "Günateşi Kalkanı",
 "en": "Sunfire Aegis",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/0/0f/Sunfire_Aegis_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/0/0f/Sunfire_Aegis_item.png",
+"fiyat": 2900,
+"nit": "+350 Azami Can, +40 Zırh, +15 Yetenek Hızı"
 },
 {
 "tr": "Sonsuz Çaresizlik",
 "en": "Unending Despair",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Unending_Despair_item.png?cfe73"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Unending_Despair_item.png?cfe73",
+"fiyat": 3000,
+"nit": "+300 Azami Can, +40 Zırh, +40 Büyü Direnci, +10 Yetenek Hızı"
 },
 {
 "tr": "Buzdoğan Eldiven",
 "en": "Iceborn Gauntlet",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/8/8e/Frostfire_Gauntlet_item_old.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/8/8e/Frostfire_Gauntlet_item_old.png",
+"fiyat": 3000,
+"nit": "+300 Azami Can, +50 Zırh, +250 Azami Mana, +30 Yetenek Hızı"
 },
 {
 "tr": "Amaranth'ın İkizsiperi",
 "en": "Amaranth's Twinguard",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Amaranth%27s_Twinguard_WR_item.png/80px-Amaranth%27s_Twinguard_WR_item.png?b04b8"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Amaranth%27s_Twinguard_WR_item.png/80px-Amaranth%27s_Twinguard_WR_item.png?b04b8",
+"fiyat": 3200,
+"nit": "+300 Azami Can, +50 Zırh, +50 Büyü Direnci"
 },
 {
 "tr": "Kara Sis Tırpanı",
 "en": "Black Mist Scythe",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Black_Mist_Scythe_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Black_Mist_Scythe_item.png",
+"fiyat": 0,
+"nit": "+10 Yetenek Hızı"
 },
 {
 "tr": "Dağın Siperi",
 "en": "Bulwark of the Mountain",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Bulwark_of_the_Mountain_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Bulwark_of_the_Mountain_item.png",
+"fiyat": 0,
+"nit": "+175 Azami Can, +10 Yetenek Hızı"
 },
 {
 "tr": "Helia'nın Yankıları",
 "en": "Echoes of Helia",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/echoes-of-helia.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/echoes-of-helia.png",
+"fiyat": 2400,
+"nit": "+200 Azami Can, +40 Yetenek Gücü, +%50 Mana Yenilenmesi, +20 Yetenek Hızı"
 },
 {
 "tr": "Kızgın Buhurdanlık",
 "en": "Ardent Censer",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/47/Ardent_Censer_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/47/Ardent_Censer_item.png",
+"fiyat": 2400,
+"nit": "+50 Yetenek Gücü, +%50 Mana Yenilenmesi, +%8 İyileştirme ve Kalkan Gücü, +%4 Hareket Hızı"
 },
 {
 "tr": "Akan Su Asası",
 "en": "Staff of Flowing Waters",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/b/bf/Staff_of_Flowing_Water_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/b/bf/Staff_of_Flowing_Water_item.png",
+"fiyat": 2400,
+"nit": "+50 Yetenek Gücü, +%50 Mana Yenilenmesi, +10 Yetenek Hızı, +%8 İyileştirme ve Kalkan Gücü"
 },
 {
 "tr": "Mikael'in Lütfu",
 "en": "Mikael's Blessing",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Mikael%27s_Blessing_item.png/40px-Mikael%27s_Blessing_item.png?0706d"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Mikael%27s_Blessing_item.png/40px-Mikael%27s_Blessing_item.png?0706d",
+"fiyat": 2500,
+"nit": "+300 Azami Can, +%50 Mana Yenilenmesi, +15 Yetenek Hızı, +%9 İyileştirme ve Kalkan Gücü"
 },
 {
 "tr": "Shurelya'nın Savaş Şarkısı",
 "en": "Shurelya's Battlesong",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Shurelya%27s_Battlesong_item.png/40px-Shurelya%27s_Battlesong_item.png?27906"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Shurelya%27s_Battlesong_item.png/40px-Shurelya%27s_Battlesong_item.png?27906",
+"fiyat": 2500,
+"nit": "+55 Yetenek Gücü, +%50 Mana Yenilenmesi, +20 Yetenek Hızı, +%4 Hareket Hızı"
 },
 {
 "tr": "Ahenkli Feryat",
 "en": "Harmonic Echo",
-"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/47/Harmonic_Echo_WR_item.png"
+"url": "https://static.wikia.nocookie.net/leagueoflegends/images/4/47/Harmonic_Echo_WR_item.png",
+"fiyat": 2500,
+"nit": "+200 Azami Can, +25 Yetenek Gücü, +%50 Mana Yenilenmesi, +20 Yetenek Hızı"
 },
 {
 "tr": "Açgözlü Çizmeler",
 "en": "Gluttonous Greaves",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Gluttonous_Greaves_WR_item.png/80px-Gluttonous_Greaves_WR_item.png?66408"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Gluttonous_Greaves_WR_item.png/80px-Gluttonous_Greaves_WR_item.png?66408",
+"fiyat": 1000,
+"nit": "+45 Hareket Hızı"
 },
 {
 "tr": "Savaşçı Çizmeleri",
 "en": "Berserker's Greaves",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Berserker%27s_Greaves_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Berserker%27s_Greaves_item.png",
+"fiyat": 1200,
+"nit": "+%30 Saldırı Hızı, +45 Hareket Hızı"
 },
 {
 "tr": "Merkür'ün Adımları",
 "en": "Mercury's Treads",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Mercury%27s_Treads_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Mercury%27s_Treads_item.png",
+"fiyat": 1200,
+"nit": "+150 Azami Can, +25 Büyü Direnci, +30 Sıvışma, +45 Hareket Hızı"
 },
 {
 "tr": "Çelik Kaplamalı Çizme",
 "en": "Plated Steelcaps",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Plated_Steelcaps_WR_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Plated_Steelcaps_WR_item.png",
+"fiyat": 1200,
+"nit": "+150 Azami Can, +20 Zırh, +45 Hareket Hızı"
 },
 {
 "tr": "Ionia Çizmeleri",
 "en": "Ionian Boots of Lucidity",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Ionian_Boots_of_Lucidity_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Ionian_Boots_of_Lucidity_item.png",
+"fiyat": 1000,
+"nit": "+%50 Mana Yenilenmesi, +15 Yetenek Hızı, +45 Hareket Hızı"
 },
 {
 "tr": "Mana Çizmesi",
 "en": "Boots of Mana",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Boots_of_Mana_WR_item.png/80px-Boots_of_Mana_WR_item.png?b7311"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Boots_of_Mana_WR_item.png/80px-Boots_of_Mana_WR_item.png?b7311",
+"fiyat": 1200,
+"nit": "+25 Yetenek Gücü, +8 Büyü Nüfuzu, +%75 Mana Yenilenmesi, +45 Hareket Hızı"
 },
 {
 "tr": "Dinamiklik Çizmesi",
 "en": "Boots of Dynamism",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Boots_of_Dynamism_WR_item.png/80px-Boots_of_Dynamism_WR_item.png?80d18"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Boots_of_Dynamism_WR_item.png/80px-Boots_of_Dynamism_WR_item.png?80d18",
+"fiyat": 1200,
+"nit": "+15 Saldırı Gücü, +10 Zırh Delme, +45 Hareket Hızı"
 },
 {
 "tr": "Ölümsüz Adımlar",
 "en": "Immortal Treads",
-"url": "https://wr-meta.com/uploads/posts/2026-07/1783561637_immortal-treds.webp"
+"url": "https://wr-meta.com/uploads/posts/2026-07/1783561637_immortal-treds.webp",
+"fiyat": 2000,
+"nit": "+45 Hareket Hızı"
 },
 {
 "tr": "Bakır-Çinko Çizmeler",
 "en": "Gunmetal Greaves",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Gunmetal_Greaves_item.png/40px-Gunmetal_Greaves_item.png?f5849"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Gunmetal_Greaves_item.png/40px-Gunmetal_Greaves_item.png?f5849",
+"fiyat": 2200,
+"nit": "+%45 Saldırı Hızı, +45 Hareket Hızı, +%5 Can Çalma"
 },
 {
 "tr": "Zincirli Eziciler",
 "en": "Chainlaced Crushers",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Chainlaced_Crushers_item.png/40px-Chainlaced_Crushers_item.png?c0063"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Chainlaced_Crushers_item.png/40px-Chainlaced_Crushers_item.png?c0063",
+"fiyat": 2200,
+"nit": "+150 Azami Can, +30 Büyü Direnci, +%30 Sıvışma, +45 Hareket Hızı"
 },
 {
 "tr": "Zırhlı Atılım",
 "en": "Armored Advance",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Armored_Advance_item.png/40px-Armored_Advance_item.png?3d928"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Armored_Advance_item.png/40px-Armored_Advance_item.png?3d928",
+"fiyat": 2200,
+"nit": "+150 Azami Can, +30 Zırh, +45 Hareket Hızı"
 },
 {
 "tr": "Kızıl Ionia Çizmeleri",
 "en": "Crimson Lucidity",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Crimson_Lucidity_item.png/40px-Crimson_Lucidity_item.png?ff157"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Crimson_Lucidity_item.png/40px-Crimson_Lucidity_item.png?ff157",
+"fiyat": 2000,
+"nit": "+%75 Mana Yenilenmesi, +25 Yetenek Hızı, +45 Hareket Hızı"
 },
 {
 "tr": "Sahir Pabuçları",
 "en": "Spellslinger's Shoes",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Spellslinger%27s_Shoes_item.png/40px-Spellslinger%27s_Shoes_item.png?34992"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Spellslinger%27s_Shoes_item.png/40px-Spellslinger%27s_Shoes_item.png?34992",
+"fiyat": 2200,
+"nit": "+35 Yetenek Gücü, +18 Büyü Nüfuzu, +%8 Büyü Nüfuzu, +%100 Mana Yenilenmesi, +45 Hareket Hızı"
 },
 {
 "tr": "Zırhkıran Çizmeler",
 "en": "Armorcrusher Boots",
-"url": "https://wr-meta.com/uploads/posts/2026-07/1783561651_armorbreaker-boots.webp"
+"url": "https://wr-meta.com/uploads/posts/2026-07/1783561651_armorbreaker-boots.webp",
+"fiyat": 2200,
+"nit": "+25 Saldırı Gücü, +12 Zırh Delme, +%6 Zırh Delme, +45 Hareket Hızı"
 },
 {
 "tr": "Cıva Kuşak",
 "en": "Quicksilver Sash",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Quicksilver_Sash_item.png/40px-Quicksilver_Sash_item.png?b37e2"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Quicksilver_Sash_item.png/40px-Quicksilver_Sash_item.png?b37e2",
+"fiyat": 1100,
+"nit": "Aktif bileşen"
 },
 {
 "tr": "Arayıcı'nın Pazubendi",
 "en": "Seeker's Armguard",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Seeker%27s_Armguard_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Seeker%27s_Armguard_item.png",
+"fiyat": 1200,
+"nit": "+20 Zırh, +35 Yetenek Gücü"
 },
 {
 "tr": "Vampirî Asa",
 "en": "Vampiric Scepter",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Vampiric_Scepter_WR_item.png/80px-Vampiric_Scepter_WR_item.png?f69f8"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Vampiric_Scepter_WR_item.png/80px-Vampiric_Scepter_WR_item.png?f69f8",
+"fiyat": 1200,
+"nit": "+20 Saldırı Gücü, +%8 Can Çalma"
 },
 {
 "tr": "Coşku",
 "en": "Zeal",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Zeal_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Zeal_item.png",
+"fiyat": 1400,
+"nit": "+%15 Kritik Vuruş İhtimali, +%15 Saldırı Hızı"
 },
 {
 "tr": "Kircheis Parçacığı",
 "en": "Kircheis Shard",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Kircheis_Shard_item_old2.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Kircheis_Shard_item_old2.png",
+"fiyat": 800,
+"nit": "+%20 Saldırı Hızı"
 },
 {
 "tr": "Dişli Kama",
 "en": "Serrated Dirk",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Serrated_Dirk_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Serrated_Dirk_item.png",
+"fiyat": 1000,
+"nit": "+20 Saldırı Gücü"
 },
 {
 "tr": "Nişancı Yayı",
 "en": "Recurve Bow",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Recurve_Bow_item_old2.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Recurve_Bow_item_old2.png",
+"fiyat": 900,
+"nit": "+%20 Saldırı Hızı"
 },
 {
 "tr": "TEK Kılıcı",
 "en": "B. F. Sword",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/B._F._Sword_WR_item.png/80px-B._F._Sword_WR_item.png?c649c"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/B._F._Sword_WR_item.png/80px-B._F._Sword_WR_item.png?c649c",
+"fiyat": 1500,
+"nit": "+40 Saldırı Gücü"
 },
 {
 "tr": "Son Fısıltı",
 "en": "Last Whisper",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Last_Whisper_item_old4.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Last_Whisper_item_old4.png",
+"fiyat": 1200,
+"nit": "+15 Saldırı Gücü, +%15 Zırh Delme"
 },
 {
 "tr": "Celladın Çağrısı",
 "en": "Executioner's Calling",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Executioner%27s_Calling_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Executioner%27s_Calling_item.png",
+"fiyat": 800,
+"nit": "+15 Saldırı Gücü"
 },
 {
 "tr": "Ağırkan",
 "en": "Phage",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Phage_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Phage_item.png",
+"fiyat": 1000,
+"nit": "+150 Azami Can, +15 Saldırı Gücü"
 },
 {
 "tr": "Caulfield'ın Savaş Çekici",
 "en": "Caulfield's Warhammer",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Caulfield%27s_Warhammer_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Caulfield%27s_Warhammer_item.png",
+"fiyat": 1200,
+"nit": "+25 Saldırı Gücü, +10 Yetenek Hızı"
 },
 {
 "tr": "Jaurim'in Yumruğu",
 "en": "Jaurim's Fist",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Jaurim%27s_Fist_WR_item.png/80px-Jaurim%27s_Fist_WR_item.png?528bf"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Jaurim%27s_Fist_WR_item.png/80px-Jaurim%27s_Fist_WR_item.png?528bf",
+"fiyat": 1100,
+"nit": "+175 Azami Can, +15 Saldırı Gücü"
 },
 {
 "tr": "Ruh Yeli",
 "en": "Aether Wisp",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Aether_Wisp_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Aether_Wisp_item.png",
+"fiyat": 950,
+"nit": "+35 Yetenek Gücü, +%4 Hareket Hızı"
 },
 {
 "tr": "Kayıp Cilt",
 "en": "Lost Chapter",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Lost_Chapter_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Lost_Chapter_item.png",
+"fiyat": 1200,
+"nit": "+35 Yetenek Gücü, +200 Azami Mana, +10 Yetenek Hızı"
 },
 {
 "tr": "Şeytani Külliyat",
 "en": "Fiendish Codex",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Fiendish_Codex_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Fiendish_Codex_item.png",
+"fiyat": 900,
+"nit": "+25 Yetenek Gücü, +10 Yetenek Hızı"
 },
 {
 "tr": "İnfilak Değneği",
 "en": "Blasting Wand",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Blasting_Wand_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Blasting_Wand_item.png",
+"fiyat": 900,
+"nit": "+40 Yetenek Gücü"
 },
 {
 "tr": "Aşırı Büyük Sopa",
 "en": "Needlessly Large Rod",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Needlessly_Large_Rod_item_old2.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Needlessly_Large_Rod_item_old2.png",
+"fiyat": 1400,
+"nit": "+65 Yetenek Gücü"
 },
 {
 "tr": "Lanetli Maske",
 "en": "Haunting Guise",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Haunting_Guise_WR_item.png/80px-Haunting_Guise_WR_item.png?20f7b"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Haunting_Guise_WR_item.png/80px-Haunting_Guise_WR_item.png?20f7b",
+"fiyat": 1300,
+"nit": "+200 Azami Can, +30 Yetenek Gücü"
 },
 {
 "tr": "Pırıltı",
 "en": "Sheen",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Sheen_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Sheen_item.png",
+"fiyat": 800,
+"nit": "+10 Yetenek Hızı"
 },
 {
 "tr": "Bilinmezlik Küresi",
 "en": "Oblivion Orb",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Oblivion_Orb_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Oblivion_Orb_item.png",
+"fiyat": 800,
+"nit": "+35 Yetenek Gücü"
 },
 {
 "tr": "Bami'nin Alevi",
 "en": "Bami's Cinder",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Bami%27s_Cinder_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Bami%27s_Cinder_item.png",
+"fiyat": 1200,
+"nit": "+250 Azami Can, +5 Yetenek Hızı"
 },
 {
 "tr": "Hayalet Pelerini",
 "en": "Spectre's Cowl",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Spectre%27s_Cowl_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Spectre%27s_Cowl_item.png",
+"fiyat": 1100,
+"nit": "+175 Azami Can, +20 Büyü Direnci"
 },
 {
 "tr": "Alazcevher",
 "en": "Kindlegem",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Kindlegem_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Kindlegem_item.png",
+"fiyat": 1000,
+"nit": "+175 Azami Can, +10 Yetenek Hızı"
 },
 {
 "tr": "Dev Kemeri",
 "en": "Giant's Belt",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Giant%27s_Belt_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Giant%27s_Belt_item.png",
+"fiyat": 1000,
+"nit": "+300 Azami Can"
 },
 {
 "tr": "Gardiyan Zırhı",
 "en": "Warden's Mail",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Warden%27s_Mail_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Warden%27s_Mail_item.png",
+"fiyat": 1050,
+"nit": "+35 Zırh"
 },
 {
 "tr": "Sonsuzluk Katalizörü",
 "en": "Catalyst of Aeons",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Catalyst_of_Aeons_WR_item.png/80px-Catalyst_of_Aeons_WR_item.png?1f6ba"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Catalyst_of_Aeons_WR_item.png/80px-Catalyst_of_Aeons_WR_item.png?1f6ba",
+"fiyat": 1100,
+"nit": "+200 Azami Can, +300 Azami Mana"
 },
 {
 "tr": "Zincir Yelek",
 "en": "Chain Vest",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Chain_Vest_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Chain_Vest_item.png",
+"fiyat": 900,
+"nit": "+40 Zırh"
 },
 {
 "tr": "Dikenli Yelek",
 "en": "Bramble Vest",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Bramble_Vest_item_old2.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Bramble_Vest_item_old2.png",
+"fiyat": 1000,
+"nit": "+30 Zırh"
 },
 {
 "tr": "Hexdrinker",
 "en": "Hexdrinker",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Hexdrinker_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Hexdrinker_item.png",
+"fiyat": 1200,
+"nit": "+20 Saldırı Gücü, +20 Büyü Direnci"
 },
 {
 "tr": "Negatron Pelerini",
 "en": "Negatron Cloak",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Negatron_Cloak_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Negatron_Cloak_item.png",
+"fiyat": 900,
+"nit": "+40 Büyü Direnci"
 },
 {
 "tr": "Buzul Örtü",
 "en": "Glacial Shroud",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Glacial_Buckler_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Glacial_Buckler_item.png",
+"fiyat": 1000,
+"nit": "+20 Zırh, +150 Azami Mana, +10 Yetenek Hızı"
 },
 {
 "tr": "Kanatlı Ayzırhı",
 "en": "Winged Moonplate",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Winged_Moonplate_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Winged_Moonplate_item.png",
+"fiyat": 900,
+"nit": "+150 Azami Can, +%4 Hareket Hızı"
 },
 {
 "tr": "Doruk Sadağı",
 "en": "Noonquiver",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Noonquiver_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Noonquiver_item.png",
+"fiyat": 1300,
+"nit": "+20 Saldırı Gücü, +%15 Kritik Vuruş İhtimali"
 },
 {
 "tr": "Hextech Alternatörü",
 "en": "Hextech Alternator",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Hextech_Alternator_item.png?ab00d"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Hextech_Alternator_item.png?ab00d",
+"fiyat": 1100,
+"nit": "+45 Yetenek Gücü"
 },
 {
 "tr": "Mejai'nin Ruhyiyeni",
 "en": "Mejai's Soulstealer",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Mejai%27s_Soulstealer_item.png?4abeb"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Mejai%27s_Soulstealer_item.png?4abeb",
+"fiyat": 1800,
+"nit": "+70 Azami Can, +25 Yetenek Gücü"
 },
 {
 "tr": "Yasak İdol",
 "en": "Forbidden Idol",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Forbidden_Idol_item.png?ba30f"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Forbidden_Idol_item.png?ba30f",
+"fiyat": 700,
+"nit": "+%25 Mana Yenilenmesi, +%6 İyileştirme ve Kalkan Gücü"
 },
 {
 "tr": "Feleğin Külleri",
 "en": "Fated Ashes",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Fated_Ashes_item.png/40px-Fated_Ashes_item.png?c18bb"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Fated_Ashes_item.png/40px-Fated_Ashes_item.png?c18bb",
+"fiyat": 900,
+"nit": "+40 Yetenek Gücü"
 },
 {
 "tr": "Hiçlik Ametisti",
 "en": "Void Amethyst",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Void_Amethyst_WR_item.png/64px-Void_Amethyst_WR_item.png?a2b95"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Void_Amethyst_WR_item.png/64px-Void_Amethyst_WR_item.png?a2b95",
+"fiyat": 1000,
+"nit": "+20 Yetenek Gücü, +%10 Büyü Nüfuzu"
 },
 {
 "tr": "Yeşil Bariyer",
 "en": "Verdant Barrier",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Verdant_Barrier_item.png/40px-Verdant_Barrier_item.png?5a308"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Verdant_Barrier_item.png/40px-Verdant_Barrier_item.png?5a308",
+"fiyat": 1600,
+"nit": "+40 Yetenek Gücü, +25 Büyü Direnci"
 },
 {
 "tr": "Kazma",
 "en": "Pickaxe",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/pickaxe.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/pickaxe.png",
+"fiyat": 800,
+"nit": "+20 Saldırı Gücü"
 },
 {
 "tr": "Ocakbağlı Baltası",
 "en": "Hearthbound Axe",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/hearthbound-axe.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/hearthbound-axe.png",
+"fiyat": 1200,
+"nit": "+20 Saldırı Gücü, +%15 Saldırı Hızı"
 },
 {
 "tr": "Bandle Camı Ayna",
 "en": "Bandleglass Mirror",
-"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/bandleglass-mirror.png"
+"url": "https://cdn.jsdelivr.net/gh/changchiyou/Images/wildrift/items/bandleglass-mirror.png",
+"fiyat": 900,
+"nit": "+20 Yetenek Gücü, +%50 Mana Yenilenmesi, +10 Yetenek Hızı"
 },
 {
 "tr": "Sürat Çizmesi",
 "en": "Boots of Speed",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Boots_item.png?d4ef5"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Boots_item.png?d4ef5",
+"fiyat": 400,
+"nit": "+25 Hareket Hızı"
 },
 {
 "tr": "Uzun Kılıç",
 "en": "Long Sword",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Long_Sword_item.png?8bb79"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Long_Sword_item.png?8bb79",
+"fiyat": 500,
+"nit": "+12 Saldırı Gücü"
 },
 {
 "tr": "Dövüşçü Eldiveni",
 "en": "Brawler's Gloves",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Brawler%27s_Gloves_item.png?bd80a"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Brawler%27s_Gloves_item.png?bd80a",
+"fiyat": 500,
+"nit": "+%10 Kritik Vuruş İhtimali"
 },
 {
 "tr": "Hançer",
 "en": "Dagger",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Dagger_item.png?660f1"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Dagger_item.png?660f1",
+"fiyat": 400,
+"nit": "+%12 Saldırı Hızı"
 },
 {
 "tr": "Tanrıça'nın Gözyaşı",
 "en": "Tear of the Goddess",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Tear_of_the_Goddess_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Tear_of_the_Goddess_item.png",
+"fiyat": 500,
+"nit": "+200 Azami Mana"
 },
 {
 "tr": "Kuvvet Kitabı",
 "en": "Amplifying Tome",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Amplifying_Tome_item.png?91d93"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Amplifying_Tome_item.png?91d93",
+"fiyat": 500,
+"nit": "+20 Yetenek Gücü"
 },
 {
 "tr": "Yakut Kristal",
 "en": "Ruby Crystal",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Ruby_Crystal_item.png?bf858"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Ruby_Crystal_item.png?bf858",
+"fiyat": 500,
+"nit": "+150 Azami Can"
 },
 {
 "tr": "Dokuma Zırh",
 "en": "Cloth Armor",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Cloth_Armor_item.png?dcaab"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Cloth_Armor_item.png?dcaab",
+"fiyat": 500,
+"nit": "+20 Zırh"
 },
 {
 "tr": "Büyüsavar Pelerin",
 "en": "Null-Magic Mantle",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Null-Magic_Mantle_item.png?e98f5"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Null-Magic_Mantle_item.png?e98f5",
+"fiyat": 500,
+"nit": "+20 Büyü Direnci"
 },
 {
 "tr": "İlham Çemberi",
 "en": "Ring of Revelation",
-"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Ring_of_Revelation_WR_item.png/80px-Ring_of_Revelation_WR_item.png?cf71d"
+"url": "https://wiki.leagueoflegends.com/en-us/images/thumb/Ring_of_Revelation_WR_item.png/80px-Ring_of_Revelation_WR_item.png?cf71d",
+"fiyat": 300,
+"nit": "+5 Yetenek Hızı"
 },
 {
 "tr": "Yadigâr Kalkan",
 "en": "Relic Shield",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Relic_Shield_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Relic_Shield_item.png",
+"fiyat": 500,
+"nit": "+125 Azami Can"
 },
 {
 "tr": "Hayalet Orak",
 "en": "Spectral Sickle",
-"url": "https://wiki.leagueoflegends.com/en-us/images/Spectral_Sickle_item.png"
+"url": "https://wiki.leagueoflegends.com/en-us/images/Spectral_Sickle_item.png",
+"fiyat": 500,
+"nit": "+10 Saldırı Gücü veya +20 Yetenek Gücü (Değişken)"
 }
 ]
